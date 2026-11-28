@@ -170,7 +170,8 @@ if (cmd === 'community') {
     const left = await creditLeft(process.env.OPENROUTER_API_KEY!);
     // At the reference price, budgets can buy tokens that cost more on the day (2026-11-17: the cheapest company
     // charged about twice DeepSeek's reference price; qr-1-long, 2026-11-27: 1.6 times), so the credit must cover that too.
-    if (base.pricing === 'reference') most *= 1.8;
+    // Calls pinned to Baidu alone charged about 0.98 times the reference price (2026-11-27), so 1.2 covers them.
+    if (base.pricing === 'reference') most *= base.providers?.length === 1 && base.providers[0] === 'baidu' ? 1.2 : 1.8;
     // Free coordination (searches) is paid on top of the budgets: 11-26% of work in test-qr-free-coord (2026-11-28).
     if (base.freeCoordination && base.librarySearch) most *= 1.3;
     if (left != null && left < most * 1.1) { console.error(`The key has $${left.toFixed(2)} left; this test can spend up to $${most.toFixed(2)}. Add credit first.`); process.exit(1); }
