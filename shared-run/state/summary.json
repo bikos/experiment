@@ -1,6 +1,6 @@
 {
  "alpha": 0.2,
- "updatedAt": "2026-11-28T02:09:08.873Z",
+ "updatedAt": "2026-11-28T16:19:01.701Z",
  "activeLabs": 1,
  "targets": [
   {
@@ -310,6 +310,17 @@
    "pr": 17,
    "points": 0,
    "statement": "(p k : ℕ) (hp : p.Prime) (hk : 0 < k) : (1 : ℕ) ≠ p ^ k"
+  },
+  {
+   "id": "L17",
+   "lab": "himalayajung",
+   "kind": "lemma",
+   "target": null,
+   "uses": [],
+   "at": "2026-11-28T16:19:01.690Z",
+   "pr": 18,
+   "points": 0,
+   "statement": "(n : ℕ) (hn : 0 < n) : n.divisors.filter (fun d => d.Coprime (n / d)) = insert n (properUnitaryDivisors n)"
   }
  ],
  "steps": [
@@ -329,7 +340,11 @@
      "open": [
       "Erdos1052"
      ],
-     "provedBy": null
+     "provedBy": {
+      "id": "L17",
+      "name": "OSO.L17",
+      "lab": "himalayajung"
+     }
     },
     {
      "id": "S1b",
@@ -558,11 +573,21 @@
   {
    "name": "himalayajung",
    "points": 0,
-   "proofs": 16,
-   "lastAt": "2026-11-28T02:09:08.864Z"
+   "proofs": 17,
+   "lastAt": "2026-11-28T16:19:01.690Z"
   }
  ],
  "feed": [
+  {
+   "at": "2026-11-28T16:19:01.690Z",
+   "lab": "himalayajung",
+   "pr": 18,
+   "ok": true,
+   "kind": "lemma",
+   "target": null,
+   "id": "L17",
+   "errors": []
+  },
   {
    "at": "2026-11-28T02:09:08.864Z",
    "lab": "himalayajung",

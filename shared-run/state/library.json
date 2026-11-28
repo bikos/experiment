@@ -245,5 +245,21 @@
    "Erdos1052"
   ],
   "uses": []
+ },
+ {
+  "id": "L17",
+  "name": "OSO.L17",
+  "lab": "himalayajung",
+  "pr": 18,
+  "at": "2026-11-28T16:19:01.690Z",
+  "prAt": "2026-11-28T16:16:40Z",
+  "kind": "lemma",
+  "target": null,
+  "statement": "(n : ℕ) (hn : 0 < n) : n.divisors.filter (fun d => d.Coprime (n / d)) = insert n (properUnitaryDivisors n)",
+  "proof": ":= by\n  have h_subset₁ : n.divisors.filter (fun d => d.Coprime (n / d)) ⊆ insert n (properUnitaryDivisors n) := by\n    intro d hd\n    have h₁ : d ∈ n.divisors := by\n      simp only [Finset.mem_filter] at hd\n      exact hd.1\n    have h₂ : d.Coprime (n / d) := by\n      simp only [Finset.mem_filter] at hd\n      exact hd.2\n    have h₃ : d ∣ n := by\n      rw [Nat.mem_divisors] at h₁\n      exact h₁.1\n    have h₄ : 0 < d := by\n      have h₅ : 0 < n := hn\n      have h₆ : d ∣ n := h₃\n      have h₇ : 0 < d := Nat.pos_of_dvd_of_pos h₆ h₅\n      exact h₇\n    have h₅ : d = n ∨ d ∈ properUnitaryDivisors n := by\n      by_cases h₅ : d = n\n      · exact Or.inl h₅\n      · have h₆ : d < n := by\n          by_contra h₆\n          have h₇ : d ≥ n := by omega\n          have h₈ : d ∣ n := h₃\n          have h₉ : d ≤ n := Nat.le_of_dvd (by omega) h₈\n          have h₁₀ : d = n := by omega\n          contradiction\n        have h₇ : d ∈ properUnitaryDivisors n := by\n          have h₈ : d ∈ Finset.Ico 1 n := by\n            have h₉ : d ≥ 1 := by\n              have h₁₀ : d ∣ n := h₃\n              have h₁₁ : 0 < d := h₄\n              have h₁₂ : 1 ≤ d := by\n                by_contra h₁₂\n                have h₁₃ : d = 0 := by omega\n                simp_all [Nat.dvd_zero]\n              exact h₁₂\n            have h₁₀ : d < n := h₆\n            exact Finset.mem_Ico.mpr ⟨h₉, h₁₀⟩\n          have h₉ : d ∣ n := h₃\n          have h₁₀ : d.Coprime (n / d) := h₂\n          have h₁₁ : d ∈ properUnitaryDivisors n := by\n            rw [properUnitaryDivisors]\n            simp_all [Finset.mem_filter, Finset.mem_Ico]\n            <;> aesop\n          exact h₁₁\n        exact Or.inr h₇\n    cases h₅ with\n    | inl h₅ =>\n      simp [h₅, Finset.mem_insert, Finset.mem_singleton]\n    | inr h₅ =>\n      simp [h₅, Finset.mem_insert, Finset.mem_singleton]\n      <;> aesop\n  \n  have h_subset₂ : insert n (properUnitaryDivisors n) ⊆ n.divisors.filter (fun d => d.Coprime (n / d)) := by\n    intro d hd\n    have h₁ : d = n ∨ d ∈ properUnitaryDivisors n := by\n      simp only [Finset.mem_insert, Finset.mem_singleton] at hd\n      tauto\n    cases h₁ with\n    | inl h₁ =>\n      have h₂ : d = n := h₁\n      rw [h₂]\n      have h₃ : n ∈ n.divisors := by\n        rw [Nat.mem_divisors]\n        <;> simp [hn.ne']\n        <;> aesop\n      have h₄ : n.Coprime (n / n) := by\n        have h₅ : n / n = 1 := by\n          have h₅₁ : n ≠ 0 := by linarith\n          have h₅₂ : n / n = 1 := by\n            apply Nat.div_self\n            <;> linarith\n          exact h₅₂\n        rw [h₅]\n        <;> simp [Nat.coprime_one_left]\n      have h₅ : n ∈ n.divisors.filter (fun d => d.Coprime (n / d)) := by\n        simp_all [Finset.mem_filter]\n        <;> aesop\n      exact h₅\n    | inr h₁ =>\n      have h₂ : d ∈ properUnitaryDivisors n := h₁\n      have h₃ : d ∈ n.divisors := by\n        rw [properUnitaryDivisors] at h₂\n        simp only [Finset.mem_filter, Finset.mem_Ico] at h₂\n        have h₄ : d ∣ n := by\n          simp_all [Nat.mem_divisors]\n          <;> aesop\n        have h₅ : 0 < d := by\n          have h₅₁ : d ∣ n := h₄\n          have h₅₂ : 0 < d := Nat.pos_of_dvd_of_pos h₅₁ (by linarith)\n          exact h₅₂\n        have h₆ : d ∈ n.divisors := by\n          rw [Nat.mem_divisors]\n          <;> aesop\n        exact h₆\n      have h₄ : d.Coprime (n / d) := by\n        rw [properUnitaryDivisors] at h₂\n        simp only [Finset.mem_filter, Finset.mem_Ico] at h₂\n        simp_all [Nat.coprime_iff_gcd_eq_one, Nat.gcd_comm]\n        <;> aesop\n      have h₅ : d ∈ n.divisors.filter (fun d => d.Coprime (n / d)) := by\n        simp_all [Finset.mem_filter]\n        <;> aesop\n      exact h₅\n  \n  have h_main : n.divisors.filter (fun d => d.Coprime (n / d)) = insert n (properUnitaryDivisors n) := by\n    apply Finset.Subset.antisymm\n    · exact h_subset₁\n    · exact h_subset₂\n  \n  exact h_main",
+  "open": [
+   "Erdos1052"
+  ],
+  "uses": []
  }
 ]
