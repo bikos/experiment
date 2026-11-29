@@ -14,7 +14,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { Action, CommunityOptions } from '../src/lean/community.ts';
+import { atOnce, type Action, type CommunityOptions } from '../src/lean/community.ts';
 import { definitions, filesOf, FREE, LEAN_DIR, loadTasks, opened, type Problems } from '../src/lean/tasks.ts';
 import { statementKey } from '../src/lean/search.ts';
 
@@ -25,7 +25,11 @@ const problems = (opts.problems ?? 'main') as Problems;
 process.env.OSO_PROBLEMS = problems;
 const out = join(dir, 'matches.json');
 /** covers: lab lemma -> the steps it gives alone. combos: step -> the lab lemmas that give it together (second pass). */
-type Matches = { checked: Record<string, string>; covers: Record<string, string[]>; combos?: Record<string, string[]>; combosAt?: number; combosFinal?: boolean };
+type Matches = { checked: Record<string, string>; covers: Record<string, string[]>; combos?: Record<string, string[]>; combosAt?: number; combosFinal?: boolean;
+  /** Second pass: step|pool -> how many full windows of that pool's lemmas failed already. */
+  tried?: Record<string, number>;
+  /** Second pass: step|pool -> how many lemmas the pool had for the step when it was last tried. */
+  triedAt?: Record<string, number> };
 const saved: Matches = existsSync(out) ? JSON.parse(readFileSync(out, 'utf8')) : { checked: {}, covers: {} };
 
 const actions = (existsSync(join(dir, 'actions.jsonl')) ? readFileSync(join(dir, 'actions.jsonl'), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []) as Action[];
@@ -119,50 +123,69 @@ for (const a of fresh) { saved.checked[a.entry!] = a.signature!; saved.covers[a.
 if (comboDue) {
   const all = actions.filter((a) => a.ok && a.entry && a.kind === 'lemma' && a.signature);
   const single = new Set(Object.values(saved.covers).flat());
-  const left = steps.filter((t) => !single.has(t.name));
+  // Labs that cannot see each other's results cannot put them together: where results are private (traditional,
+  // independent, labs choosing what to publish) each lab's lemmas are tried on their own, not pooled. Pooled, qr-4's
+  // traditional run got 5 of its 8 such steps from lemmas of different labs.
+  const pooled = atOnce(opts.rules) && opts.publishing !== 'choose';
+  const author = new Map(all.map((a) => [a.entry!, a.agent]));
+  const kept = Object.fromEntries(Object.entries(saved.combos ?? {}).filter(([step, used]) => used.length && !single.has(step) && (pooled || new Set(used.map((e) => author.get(e))).size === 1)));
+  const left = steps.filter((t) => !single.has(t.name) && !kept[t.name]);
   const combos: Record<string, string[]> = {};
+  const tried = saved.tried ?? {}, triedAt = saved.triedAt ?? {};
   if (all.length && left.length) {
     const open = opened(problems);
     const lines = [...filesOf(problems).map(([f]) => `import Reference.${f}`), 'set_option autoImplicit false', '', 'namespace OSO.Lab', `open ${open}`,
       ...all.map((a, i) => `axiom e${i} ${axiomLine(a.signature!)}`), 'end OSO.Lab', ''];
-    // Only the lemmas whose definitions all appear in the step, tried in windows of 80 in library order (half
-    // overlapping): with every lemma at once (300 and more), each step ran out of Lean's time and the pass found
-    // nothing, so bigger libraries lost steps (qr-4, 2026-11-28). A window that proves the step is enough.
-    // Lemmas that make the rewriting loop are left out: the reverse of an earlier lemma (`a + (b + c) = a + b + c`
-    // after `a + b + c = a + (b + c)`: with both, every step in qr-4's libraries ran out of time), and an equation whose
-    // left side is a bare variable with no condition (`a = a * 1`).
-    const seen = new Set<string>();
-    const loops = all.map((a) => {
-      const sig = a.signature!, body = conclusion(sig), eq = splitEq(body);
-      const head = sig.slice(0, sig.length - body.length);
-      const key = statementKey(sig);
-      const bad = !!eq && ((!sig.includes('→') && /^\s*[\p{L}_][\p{L}\p{N}_']*\s*$/u.test(eq[0])) || seen.has(statementKey(`${head} ${eq[1]} = ${eq[0]}`)));
-      seen.add(key);
-      return bad;
-    });
     const used = all.map((a) => defsOf(a.signature!));
-    const tries: { t: (typeof left)[number]; name: string }[] = [];
-    left.forEach((t, k) => {
-      const mine = defsOf(t.signature);
-      const ok = all.map((_, i) => i).filter((i) => !loops[i] && [...used[i]].every((d) => mine.has(d)));
-      for (let w = 0; w === 0 || w + 40 < ok.length; w += 40) {
-        const es = ok.slice(w, w + 80).map((i) => `OSO.Lab.e${i}`).join(', ');
-        if (!es) break;
-        const name = `oso_combo_${k}_${w / 40}`;
-        tries.push({ t, name: `${t.ns}.${name}` });
-        lines.push(`namespace ${t.ns}`, ...(t.ns === 'OSO' ? [`open ${open}`] : []), 'set_option maxHeartbeats 40000 in',
-          `theorem ${name} ${t.signature} := by`, '  intros', '  first', `  | with_reducible simp only [${es}, *]`, `  | with_reducible solve_by_elim (maxDepth := 4) [${es}]`, `end ${t.ns}`, `#print axioms ${t.ns}.${name}`, '');
+    const pools = pooled ? [all.map((_, i) => i)] : [...new Set(all.map((a) => a.agent))].map((lab) => all.map((_, i) => i).filter((i) => all[i].agent === lab));
+    const tries: { t: (typeof left)[number]; name: string; key: string }[] = [], full: Record<string, number> = {}, size: Record<string, number> = {};
+    pools.forEach((pool, g) => {
+      // Lemmas that make the rewriting loop are left out: the reverse of an earlier lemma in the pool (`a + (b + c) =
+      // a + b + c` after `a + b + c = a + (b + c)`: with both, every step in qr-4's libraries ran out of time), and an
+      // equation whose left side is a bare variable with no condition (`a = a * 1`).
+      const seen = new Set<string>(), loops = new Set<number>();
+      for (const i of pool) {
+        const sig = all[i].signature!, body = conclusion(sig), eq = splitEq(body), head = sig.slice(0, sig.length - body.length);
+        if (eq && ((!sig.includes('→') && /^\s*[\p{L}_][\p{L}\p{N}_']*\s*$/u.test(eq[0])) || seen.has(statementKey(`${head} ${eq[1]} = ${eq[0]}`)))) loops.add(i);
+        seen.add(statementKey(sig));
       }
+      left.forEach((t, k) => {
+        // Only the lemmas whose definitions all appear in the step, tried in windows of 80 in library order (half
+        // overlapping): with every lemma at once (300 and more), each step ran out of Lean's time and the pass found
+        // nothing, so bigger libraries lost steps (qr-4, 2026-11-28). A window that proves the step is enough.
+        // The list only grows at its end, so a window of 80 that failed stays failed: later passes start after it.
+        const mine = defsOf(t.signature), key = `${t.name}|${pooled ? 'all' : all[pool[0]].agent}`;
+        const ok = pool.filter((i) => !loops.has(i) && [...used[i]].every((d) => mine.has(d)));
+        // No new lemma for this step since it was last tried: the answer is the same.
+        if (triedAt[key] === ok.length) return;
+        size[key] = ok.length;
+        full[key] = ok.length >= 80 ? Math.floor((ok.length - 80) / 40) + 1 : 0;
+        for (let w = 40 * (tried[key] ?? 0); w === 0 || w + 40 < ok.length; w += 40) {
+          const es = ok.slice(w, w + 80).map((i) => `OSO.Lab.e${i}`).join(', ');
+          if (!es) break;
+          const name = `oso_combo_${g}_${k}_${w / 40}`;
+          tries.push({ t, name: `${t.ns}.${name}`, key });
+          lines.push(`namespace ${t.ns}`, ...(t.ns === 'OSO' ? [`open ${open}`] : []), 'set_option maxHeartbeats 40000 in',
+            `theorem ${name} ${t.signature} := by`, '  intros', '  first', `  | with_reducible simp only [${es}, *]`, `  | with_reducible solve_by_elim (maxDepth := 4) [${es}]`, `end ${t.ns}`, `#print axioms ${t.ns}.${name}`, '');
+        }
+      });
     });
-    const held = proved(lean(lines));
-    for (const { t, name } of tries) {
-      const ax = held.get(name);
-      if (ax && !combos[t.name]) combos[t.name] = ax.filter((x) => x.startsWith('OSO.Lab.e')).map((x) => all[Number(x.slice(9))].entry!);
+    if (tries.length) {
+      const log = lean(lines), held = proved(log);
+      for (const { t, name } of tries) {
+        const ax = held.get(name);
+        if (ax && !combos[t.name]) combos[t.name] = ax.filter((x) => x.startsWith('OSO.Lab.e')).map((x) => all[Number(x.slice(9))].entry!);
+      }
+      // Windows count as tried only when Lean answered for every one of the step's (a cut-off log must not hide a
+      // window for good): its axioms, or that the statement itself could not be read.
+      const silent = new Set(tries.filter((x) => !log.includes(`'${x.name}'`)).map((x) => x.key));
+      for (const [key, n] of Object.entries(full)) if (!silent.has(key)) { tried[key] = n; triedAt[key] = size[key]; }
     }
   }
   // A step the rewriting closes with no lab lemma at all would be the definitions alone: not the labs' work.
   // Steps found before stay found: lemmas never leave the library, so only a pass that ran out of time loses them.
-  saved.combos = Object.fromEntries(Object.entries({ ...saved.combos, ...combos }).filter(([step, used]) => used.length && !single.has(step)));
+  saved.combos = Object.fromEntries(Object.entries({ ...kept, ...combos }).filter(([step, used]) => used.length && !single.has(step)));
+  saved.tried = tried; saved.triedAt = triedAt;
   saved.combosAt = Date.now();
   saved.combosFinal = finished;
 }
