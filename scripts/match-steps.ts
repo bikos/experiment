@@ -16,6 +16,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Action, CommunityOptions } from '../src/lean/community.ts';
 import { definitions, filesOf, FREE, LEAN_DIR, loadTasks, opened, type Problems } from '../src/lean/tasks.ts';
+import { statementKey } from '../src/lean/search.ts';
 
 const dir = process.argv[2];
 if (!dir || !existsSync(join(dir, 'options.json'))) { console.error('usage: node scripts/match-steps.ts <run dir>'); process.exit(1); }
@@ -59,6 +60,20 @@ const conclusion = (sig: string) => {
   return body.slice(last + 1);
 };
 const shape = (sig: string) => [...new Set((conclusion(sig).match(/[A-Za-z_][\w.']*|[+*^∣≤<=↔∧∨¬≠%/-]/g) ?? []).map((t) => t.split('.').pop()!).filter((t) => vocab.has(t) || !/^[A-Za-z_]/.test(t)))].sort().join(' ');
+
+/** The two sides of an equation at the top level (`l = r`, not inside brackets, not `→` or `↔`), or null. */
+const splitEq = (body: string): [string, string] | null => {
+  let depth = 0, at = -1;
+  for (let i = 0; i < body.length; i++) {
+    const c = body[i];
+    if ('([{⟨'.includes(c)) depth++; else if (')]}⟩'.includes(c)) depth--;
+    else if (depth === 0 && (c === '→' || c === '↔')) return null;
+    else if (depth === 0 && c === '=' && !'<>≠:'.includes(body[i - 1] ?? '') && body[i + 1] !== '=') { if (at >= 0) return null; at = i; }
+  }
+  return at < 0 ? null : [body.slice(0, at), body.slice(at + 1)];
+};
+/** The definitions a statement mentions anywhere (binders included). */
+const defsOf = (sig: string) => new Set((sig.match(/[A-Za-z_][\w.']*/g) ?? []).map((t) => t.split('.').pop()!).filter((t) => vocab.has(t)));
 
 const steps = loadTasks(problems).filter((t) => !t.posted && !FREE.includes(t.name));
 const pairs: { i: number; t: (typeof steps)[number] }[] = [];
@@ -110,17 +125,44 @@ if (comboDue) {
     const open = opened(problems);
     const lines = [...filesOf(problems).map(([f]) => `import Reference.${f}`), 'set_option autoImplicit false', '', 'namespace OSO.Lab', `open ${open}`,
       ...all.map((a, i) => `axiom e${i} ${axiomLine(a.signature!)}`), 'end OSO.Lab', ''];
-    const es = all.map((_, i) => `OSO.Lab.e${i}`).join(', ');
-    left.forEach((t, k) => lines.push(`namespace ${t.ns}`, ...(t.ns === 'OSO' ? [`open ${open}`] : []), 'set_option maxHeartbeats 40000 in',
-      `theorem oso_combo_${k} ${t.signature} := by`, '  intros', '  first', `  | with_reducible simp only [${es}, *]`, `  | with_reducible solve_by_elim (maxDepth := 4) [${es}]`, `end ${t.ns}`, `#print axioms ${t.ns}.oso_combo_${k}`, ''));
-    const held = proved(lean(lines));
-    left.forEach((t, k) => {
-      const ax = held.get(`${t.ns}.oso_combo_${k}`);
-      if (ax) combos[t.name] = ax.filter((x) => x.startsWith('OSO.Lab.e')).map((x) => all[Number(x.slice(9))].entry!);
+    // Only the lemmas whose definitions all appear in the step, tried in windows of 80 in library order (half
+    // overlapping): with every lemma at once (300 and more), each step ran out of Lean's time and the pass found
+    // nothing, so bigger libraries lost steps (qr-4, 2026-11-28). A window that proves the step is enough.
+    // Lemmas that make the rewriting loop are left out: the reverse of an earlier lemma (`a + (b + c) = a + b + c`
+    // after `a + b + c = a + (b + c)`: with both, every step in qr-4's libraries ran out of time), and an equation whose
+    // left side is a bare variable with no condition (`a = a * 1`).
+    const seen = new Set<string>();
+    const loops = all.map((a) => {
+      const sig = a.signature!, body = conclusion(sig), eq = splitEq(body);
+      const head = sig.slice(0, sig.length - body.length);
+      const key = statementKey(sig);
+      const bad = !!eq && ((!sig.includes('→') && /^\s*[\p{L}_][\p{L}\p{N}_']*\s*$/u.test(eq[0])) || seen.has(statementKey(`${head} ${eq[1]} = ${eq[0]}`)));
+      seen.add(key);
+      return bad;
     });
+    const used = all.map((a) => defsOf(a.signature!));
+    const tries: { t: (typeof left)[number]; name: string }[] = [];
+    left.forEach((t, k) => {
+      const mine = defsOf(t.signature);
+      const ok = all.map((_, i) => i).filter((i) => !loops[i] && [...used[i]].every((d) => mine.has(d)));
+      for (let w = 0; w === 0 || w + 40 < ok.length; w += 40) {
+        const es = ok.slice(w, w + 80).map((i) => `OSO.Lab.e${i}`).join(', ');
+        if (!es) break;
+        const name = `oso_combo_${k}_${w / 40}`;
+        tries.push({ t, name: `${t.ns}.${name}` });
+        lines.push(`namespace ${t.ns}`, ...(t.ns === 'OSO' ? [`open ${open}`] : []), 'set_option maxHeartbeats 40000 in',
+          `theorem ${name} ${t.signature} := by`, '  intros', '  first', `  | with_reducible simp only [${es}, *]`, `  | with_reducible solve_by_elim (maxDepth := 4) [${es}]`, `end ${t.ns}`, `#print axioms ${t.ns}.${name}`, '');
+      }
+    });
+    const held = proved(lean(lines));
+    for (const { t, name } of tries) {
+      const ax = held.get(name);
+      if (ax && !combos[t.name]) combos[t.name] = ax.filter((x) => x.startsWith('OSO.Lab.e')).map((x) => all[Number(x.slice(9))].entry!);
+    }
   }
   // A step the rewriting closes with no lab lemma at all would be the definitions alone: not the labs' work.
-  saved.combos = Object.fromEntries(Object.entries(combos).filter(([, used]) => used.length));
+  // Steps found before stay found: lemmas never leave the library, so only a pass that ran out of time loses them.
+  saved.combos = Object.fromEntries(Object.entries({ ...saved.combos, ...combos }).filter(([step, used]) => used.length && !single.has(step)));
   saved.combosAt = Date.now();
   saved.combosFinal = finished;
 }
