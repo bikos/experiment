@@ -1,5 +1,38 @@
 # Handoff notes
 
+## 2026-11-29 14:31 · qr-4 run, reviewed and stopped; money and matcher fixes; QR set with milestones
+Session: 90870b0a-f511-4b27-b6c7-53a9ac091381 · branch master · last commit 0297f159
+
+**Done**
+- Review of the fair-QR harness, then fixes: only searches free, work and coordination priced apart (`costOf`, `coordOf`, `coordUsage`), error turns keep their coordination cost, credit check counts searches (26a3a8d4). Credit margin 1.2x for Baidu-only runs (bfc25de0). Test `test-qr-fair-money` (232024c8).
+- qr-4 (traditional, shared, oso-0.2; 4 labs, $1 each, Baidu): started 2026-11-28, stopped by hand 2026-11-29 13:30 at rounds 408 / 324 / 390, about three quarters of the money. `stopped.json` in each run folder says why.
+- Step matcher (scripts/match-steps.ts): combined-step pass no longer loses steps as libraries grow (loop-making lemmas left out, windows of 80; f2c8cdb1); per-lab pools where results are private, passes try only what is new (b62b7df7); no credit for a step that holds with no lab lemma (351968b1); crash from that commit fixed (0297f159). qr-4 re-matched once from the final code: single-lemma steps 59 / 54 / 52, combined 10 / 9 / 15.
+- Search rule: `--free-search-tokens 100` (default): the harness pays a search reply's input and first 100 output tokens; thinking beyond that is the lab's (0f4c69e1). `all` keeps the old rule. Tests 37/37.
+- Live snapshot: by-round total money, turns, turns lost to duplicates, where turns went (7eef824b); combined steps apart, steps each lab holds where results are private, `lemmaPay` (351968b1).
+- New problem set `--problems qrm`: the QR set with eight steps posted as targets M1 to M8 (lean/milestones.py writes lean/reference-dag-qrm.md, git-ignored). Stand-in labs prove all nine targets (415667dd).
+- Site data rebuilt (`npm run site`, f7ff4b36): it is a manual step; Recent results on the home page goes stale without it.
+
+**Decisions**
+- qr-4 cannot test OSO: knowledge reward off and no target proved, so no lab earned anything; oso-0.2 was the shared setup to the labs. Its gaps (a few steps, one run each) are not a result.
+- Main step count is steps one lemma gives; combined steps are reported apart. For traditional, also report what one lab holds (best 46, mean about 40, union 59).
+- The "all setups hit a wall at depth 10" reading was wrong: about 44 steps per setup were open (everything under them proved) and not done; depth is not difficulty.
+- Before more money: targets that get proved within budget (qrm), the measure fixed in advance (targets proved, then single-lemma steps where the curve still rises), repeats over length (5 short runs per setup).
+
+**Open threads**
+1. `test-qrm-earnings` (qrm, three setups, $0.05 a lab, 60 rounds, new search rule) was running at 14:31, nearly out of money: all three setups had M1-M5, M7, M8 (7 of 9) by round 8-15. When it ends: read `result.json` earnings per lab and setup, say whether the milestones are too easy to separate setups, commit `results/community/test-qrm-earnings`, text the user.
+2. Write up qr-4: section 4v and a TL;DR line in docs/ai-agent-results.md, docs/findings.md, names for `qr-4` in src/lean/names.ts (title, question, answer), then `npm run site` and push.
+3. Ask the user before the real comparison on qrm: 5 short runs per setup (about $0.25 a lab is about $15; credit is $7.13). Fix the measure in writing first. Milestones may need to be harder or more.
+4. `options.json` records alpha 0.8 for traditional and shared (ignored by the code, misleading). The fix is in src/lean/societies.ts, which has the user's uncommitted changes.
+5. Offered, not asked for: make the site rebuild part of the write-up step.
+
+**Watch out**
+- `src/lean/societies.ts` uncommitted (B3 setups, kept on purpose).
+- qr-4 ran under the old search rule (whole search reply free: 53-66% on top of work). `--continue qr-4` needs `--free-search-tokens all`.
+- During qr-4 the matcher changed several times and `matches.json` for OSO and traditional was edited by hand once (combined steps copied in from test copies); the final re-match from clean code replaced all of that.
+- The Mac slept about 11 hours overnight on battery (00:40 to noon, 2026-11-29); it hit all three setups alike.
+- The matcher crash (351968b1 to 0297f159, about an hour) hit only passes that reached the combined-step check.
+- This session was started in the home folder, so `/code-review ultra` saw no repo: start the next session in this folder.
+
 ## 2026-11-27 23:08 · Fair QR harness: search, duplicate retries, free coordination; three QR runs stopped
 Session: cb6b4a2c-2b0b-4d9d-b868-103b51b9603e · branch master · last commit 5af2de08
 
