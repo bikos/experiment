@@ -3,7 +3,7 @@
 // decided goes out (targets and lemmas proved or not, money spent): no proofs, no model thinking.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { coordOf, costOf, type Action, type CommunityOptions } from '../src/lean/community.ts';
+import { atOnce, coordOf, costOf, mintOf, type Action, type CommunityOptions } from '../src/lean/community.ts';
 import { ROOT } from '../src/paths.ts';
 import { EXPERIMENT_ANSWERS, EXPERIMENT_NAMES, EXPERIMENT_QUESTIONS } from '../src/lean/names.ts';
 
@@ -125,6 +125,11 @@ const setups = sources.map(({ key, from, repeats, earlier }) => {
         }
         return out;
       })(),
+      // Steps credited only to several lemmas together (the matcher's second pass): shown apart, not in the main count.
+      combined: Object.keys(combos).filter((step) => !Object.values(covers).some((c) => c.includes(step))),
+      // Where results are private, no lab holds the union: the steps each lab holds itself (one lemma gives the step).
+      labSteps: opts && !(atOnce(opts.rules) && opts.publishing !== 'choose')
+        ? opts.agents.map((_, lab) => new Set(actions.filter((a) => a.ok && a.entry && a.agent === lab).flatMap((a) => covers[a.entry!] ?? [])).size) : undefined,
       library: (() => {
         const got = actions.filter((a) => a.ok && a.entry);
         const names = new Set(got.map((a) => a.entry!));
@@ -135,7 +140,9 @@ const setups = sources.map(({ key, from, repeats, earlier }) => {
       totalBy: filled(totalBy, 1e4), turnsBy: filled(turnsBy, 1), lostBy: filled(lostBy, 1), why,
     };
   });
-  return { key, from, earlier, repeats, label: (opts ? osoLabel(key, opts) : key) + (earlier ? ` (earlier run: ${from})` : ''), params: opts ? osoParams(opts) : '', reps, tried };
+  return { key, from, earlier, repeats, label: (opts ? osoLabel(key, opts) : key) + (earlier ? ` (earlier run: ${from})` : ''), params: opts ? osoParams(opts) : '', reps, tried,
+    // What a new lemma earns by itself (0: only targets pay) and whether labs see their earnings.
+    lemmaPay: opts ? mintOf(opts) + (opts.knowledge === 'proof-size' ? 1 : 0) : null };
 });
 
 const at = (steps: [number, number][], money: number) => steps.filter(([m]) => m <= money).at(-1)?.[1] ?? 0;
@@ -185,7 +192,7 @@ const snapshot = {
     const own = upTo / (1 + 1e-9);
     const grid = (f: (m: number) => number) => [...Array.from({ length: GRID + 1 }, (_, g) => reach * g / GRID).filter((m, g) => g === 0 || m < own), ...(own > 0 ? [own] : [])].map((m) => [m, f(m)]);
     return {
-      key: s.key, label: s.label, params: s.params, from: s.from, earlier: s.earlier,
+      key: s.key, label: s.label, params: s.params, from: s.from, earlier: s.earlier, lemmaPay: s.lemmaPay,
       // Mean coordination cost a run, paid by the harness (0 when coordination was not free).
       coord: started.length ? started.reduce((a, r) => a + (r.coord ?? 0), 0) / started.length : 0,
       runs: { done: s.reps.filter((r) => r.status === 'done').length, running: s.reps.filter((r) => r.status === 'running').length, total: s.repeats },
@@ -197,7 +204,7 @@ const snapshot = {
       proved: Object.fromEntries(tasks.map((t) => [t.publicId, s.reps.filter((r) => r.targets.includes(t.publicId)).length])),
       // The library one run built (the first started run of this setup), for the page's graph of it.
       library: started[0]?.library ?? [],
-      reps: s.reps.map(({ steps: _, lsteps: __, library: ___, covered, ...r }) => ({ ...r, covered: Object.fromEntries(Object.entries(covered ?? {}).flatMap(([k, v]) => (idOf.has(k) ? [[idOf.get(k)!, v]] : []))) })),
+      reps: s.reps.map(({ steps: _, lsteps: __, library: ___, covered, combined, ...r }) => ({ ...r, combined: (combined ?? []).flatMap((k) => (idOf.has(k) ? [idOf.get(k)!] : [])), covered: Object.fromEntries(Object.entries(covered ?? {}).flatMap(([k, v]) => (idOf.has(k) ? [[idOf.get(k)!, v]] : []))) })),
       // Attempts at each target by round, over all runs: [accepted, not accepted].
       tried: s.tried,
     };

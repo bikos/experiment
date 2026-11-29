@@ -29,7 +29,9 @@ type Matches = { checked: Record<string, string>; covers: Record<string, string[
   /** Second pass: step|pool -> how many full windows of that pool's lemmas failed already. */
   tried?: Record<string, number>;
   /** Second pass: step|pool -> how many lemmas the pool had for the step when it was last tried. */
-  triedAt?: Record<string, number> };
+  triedAt?: Record<string, number>;
+  /** Second pass: steps the same rewriting proves with no lab lemma at all (true): never credited to lemmas together. */
+  bare?: Record<string, boolean> };
 const saved: Matches = existsSync(out) ? JSON.parse(readFileSync(out, 'utf8')) : { checked: {}, covers: {} };
 
 const actions = (existsSync(join(dir, 'actions.jsonl')) ? readFileSync(join(dir, 'actions.jsonl'), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []) as Action[];
@@ -128,10 +130,24 @@ if (comboDue) {
   // traditional run got 5 of its 8 such steps from lemmas of different labs.
   const pooled = atOnce(opts.rules) && opts.publishing !== 'choose';
   const author = new Map(all.map((a) => [a.entry!, a.agent]));
-  const kept = Object.fromEntries(Object.entries(saved.combos ?? {}).filter(([step, used]) => used.length && !single.has(step) && (pooled || new Set(used.map((e) => author.get(e))).size === 1)));
-  const left = steps.filter((t) => !single.has(t.name) && !kept[t.name]);
+  const kept = Object.fromEntries(Object.entries(saved.combos ?? {}).filter(([step, used]) => used.length && !single.has(step) && !bare[step] && (pooled || new Set(used.map((e) => author.get(e))).size === 1)));
+  const left = steps.filter((t) => !single.has(t.name) && !kept[t.name] && !bare[t.name]);
   const combos: Record<string, string[]> = {};
   const tried = saved.tried ?? {}, triedAt = saved.triedAt ?? {};
+  // A step the same tactics prove with no lab lemma (it holds by the definitions) is not the labs' work, whichever
+  // lemmas the rewriting happened to touch: in qr-4 a zero-power step was credited to `zero_add` and `add_left_cancel`.
+  // Checked once per step.
+  const bare = saved.bare ?? {};
+  const unknown = steps.filter((t) => bare[t.name] === undefined);
+  if (unknown.length) {
+    const open = opened(problems);
+    const lines = [...filesOf(problems).map(([f]) => `import Reference.${f}`), 'set_option autoImplicit false', ''];
+    unknown.forEach((t, k) => lines.push(`namespace ${t.ns}`, ...(t.ns === 'OSO' ? [`open ${open}`] : []), 'set_option maxHeartbeats 40000 in',
+      `theorem oso_bare_${k} ${t.signature} := by`, '  intros', '  first', '  | rfl', '  | with_reducible simp only [*]', '  | with_reducible solve_by_elim (maxDepth := 4)', `end ${t.ns}`, `#print axioms ${t.ns}.oso_bare_${k}`, ''));
+    const log = lean(lines), held = proved(log);
+    unknown.forEach((t, k) => { const name = `${t.ns}.oso_bare_${k}`; if (log.includes(`'${name}'`)) bare[t.name] = held.has(name); });
+  }
+  saved.bare = bare;
   if (all.length && left.length) {
     const open = opened(problems);
     const lines = [...filesOf(problems).map(([f]) => `import Reference.${f}`), 'set_option autoImplicit false', '', 'namespace OSO.Lab', `open ${open}`,
