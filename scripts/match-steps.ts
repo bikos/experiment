@@ -130,8 +130,6 @@ if (comboDue) {
   // traditional run got 5 of its 8 such steps from lemmas of different labs.
   const pooled = atOnce(opts.rules) && opts.publishing !== 'choose';
   const author = new Map(all.map((a) => [a.entry!, a.agent]));
-  const kept = Object.fromEntries(Object.entries(saved.combos ?? {}).filter(([step, used]) => used.length && !single.has(step) && !bare[step] && (pooled || new Set(used.map((e) => author.get(e))).size === 1)));
-  const left = steps.filter((t) => !single.has(t.name) && !kept[t.name] && !bare[t.name]);
   const combos: Record<string, string[]> = {};
   const tried = saved.tried ?? {}, triedAt = saved.triedAt ?? {};
   // A step the same tactics prove with no lab lemma (it holds by the definitions) is not the labs' work, whichever
@@ -148,6 +146,8 @@ if (comboDue) {
     unknown.forEach((t, k) => { const name = `${t.ns}.oso_bare_${k}`; if (log.includes(`'${name}'`)) bare[t.name] = held.has(name); });
   }
   saved.bare = bare;
+  const kept = Object.fromEntries(Object.entries(saved.combos ?? {}).filter(([step, used]) => used.length && !single.has(step) && !bare[step] && (pooled || new Set(used.map((e) => author.get(e))).size === 1)));
+  const left = steps.filter((t) => !single.has(t.name) && !kept[t.name] && !bare[t.name]);
   if (all.length && left.length) {
     const open = opened(problems);
     const lines = [...filesOf(problems).map(([f]) => `import Reference.${f}`), 'set_option autoImplicit false', '', 'namespace OSO.Lab', `open ${open}`,
