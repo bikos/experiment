@@ -490,6 +490,31 @@ test('free coordination: a search reply is paid by the harness, not the lab; wit
   assert.equal(free.coordUsage.output, 1); assert.equal(free.usage.output, 2);
 });
 
+test('free coordination: thinking in a search reply is the lab\'s cost; only the search line is free', async () => {
+  const { runCommunity, costOf, coordOf } = await import('../src/lean/community.ts');
+  const { mkdtempSync, readFileSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const root = mkdtempSync(join(tmpdir(), 'oso-think-'));
+  const opts = { rules: 'shared' as const, agents: ['a'], budget: 100, rounds: 1, repairs: 0, alpha: 1, mint: 0, effort: 'low' as const, knowledge: 'off' as const, mayStop: false, librarySearch: 60, freeCoordination: true };
+  // One search reply that thinks for 500 output tokens after reading 1000, then a pass of 10 tokens. $1 a thousand tokens.
+  const script = () => { let k = 0; return (async () => (k++ === 0 ? { text: 'ACTION: search add zero', content: 'x', usage: { input: 1000, output: 500, cacheRead: 0, cacheWrite: 0 }, stop: 'stop' }
+    : { text: 'ACTION: pass', content: 'x', usage: { input: 0, output: 10, cacheRead: 0, cacheWrite: 0 }, stop: 'stop' })) as never; };
+  const price = (_m: string, u: { input: number; output: number }) => (u.input + u.output) / 1000;
+  const turn = async (run: string, extra: object) => {
+    await runCommunity({ ...opts, ...extra }, () => script(), price, run, () => {}, root);
+    return JSON.parse(readFileSync(join(root, run, 'actions.jsonl'), 'utf8').trim().split('\n')[0]);
+  };
+  const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b}`);
+  // The search line (100 tokens) and the reading are free; the other 400 tokens of thinking and the pass are the lab's.
+  const strict = await turn('strict', { freeSearchTokens: 100 });
+  near(strict.cost, 0.41); near(strict.coordCost, 1.1); near(strict.spentAfter, 0.41);
+  assert.deepEqual([strict.coordUsage.input, strict.coordUsage.output], [1000, 100]);
+  near(costOf(strict) + coordOf(strict), 1.51);
+  // Without the limit the whole search reply is free, as in qr-4 and before.
+  const loose = await turn('loose', {});
+  near(loose.cost, 0.01); near(loose.coordCost, 1.5);
+});
+
 test('money: costOf is the labs\' work only, coordOf the searches, at the same price; old runs split by the charge', async () => {
   const { costOf, coordOf } = await import('../src/lean/community.ts');
   const { referenceCost } = await import('../src/lean/prices.ts');

@@ -32,6 +32,8 @@
 //     --retry-duplicates yes|no (yes)  a lemma already in the library does not end the turn: the lab is told its name, tries again
 //     --free-coordination yes|no (yes)  searches do not count against the lab's budget (the harness pays, recorded as
 //                                 coordCost): labs pay for every reply that tries a proof, the retry after a duplicate too
+//     --free-search-tokens N|all (100)  with --free-coordination: output tokens of a search reply the harness pays for;
+//                                 beyond that the lab is thinking, and pays. all: the whole reply is free (qr-4 and before)
 //     --library-search N (60)     show only the newest N library results a turn, the same in every setup; labs search the
 //                                 rest (ACTION: search). 0: the whole library (runs before 2026-11-27; use it with --continue)
 import { chatFor, creditLeft, DEFAULT_MODEL, DEFAULT_MODELS, defaultProvider, type Provider } from './agent.ts';
@@ -128,7 +130,7 @@ if (cmd === 'community') {
     ...(Number(pick('show-failures', '0')) > 0 ? { showFailures: Number(pick('show-failures', '0')) } : {}),
     ...(Number(pick('library-search', '60')) > 0 ? { librarySearch: Number(pick('library-search', '60')), ...(pick('related', 'yes') === 'yes' ? { relatedLemmas: true } : {}) } : {}),
     ...(pick('retry-duplicates', 'yes') === 'yes' ? { retryDuplicates: true } : {}),
-    ...(pick('free-coordination', 'yes') === 'yes' ? { freeCoordination: true } : {}),
+    ...(pick('free-coordination', 'yes') === 'yes' ? { freeCoordination: true, ...(pick('free-search-tokens', '100') !== 'all' ? { freeSearchTokens: Number(pick('free-search-tokens', '100')) } : {}) } : {}),
     counted: (cfg.counted as string[] | undefined) ?? (value('counted', '') ? value('counted', '').split(',') : []),
     only: (cfg.only as string[] | undefined) ?? (value('only', '') ? value('only', '').split(',') : []),
     ...(['hard', 'big', 'deep', 'qr'].includes(pick('problems', process.env.OSO_PROBLEMS ?? 'main')) ? { problems: pick('problems', process.env.OSO_PROBLEMS ?? 'main') as 'hard' | 'big' | 'deep' | 'qr' } : {}),
@@ -138,7 +140,7 @@ if (cmd === 'community') {
   const societies = pick('societies', '').split(',').filter(Boolean);
   if (societies.length) rules.splice(0, rules.length, ...(societies as never[]));
   // Stop a bad run before it spends: an unknown flag (a typo runs with the default), or a setting out of range.
-  const KNOWN = ['problems', 'config', 'agents', 'budget', 'rounds', 'repairs', 'knowledge', 'pricing', 'providers', 'follow', 'effort', 'conjectures', 'conjectureBounty', 'may-stop', 'counted', 'only', 'rules', 'societies', 'dry-run', 'stub', 'run', 'repeats', 'from-rep', 'k', 'parallel', 'max-tokens', 'think', 'design', 'small-steps', 'show-failures', 'continue', 'library-search', 'related', 'retry-duplicates', 'free-coordination'];
+  const KNOWN = ['problems', 'config', 'agents', 'budget', 'rounds', 'repairs', 'knowledge', 'pricing', 'providers', 'follow', 'effort', 'conjectures', 'conjectureBounty', 'may-stop', 'counted', 'only', 'rules', 'societies', 'dry-run', 'stub', 'run', 'repeats', 'from-rep', 'k', 'parallel', 'max-tokens', 'think', 'design', 'small-steps', 'show-failures', 'continue', 'free-search-tokens', 'library-search', 'related', 'retry-duplicates', 'free-coordination'];
   const unknown = args.filter((a) => a.startsWith('--') && !KNOWN.includes(a.slice(2)));
   const { checkOptions } = await import('./community.ts');
   const { societyOptions } = await import('./societies.ts');
@@ -172,8 +174,9 @@ if (cmd === 'community') {
     // charged about twice DeepSeek's reference price; qr-1-long, 2026-11-27: 1.6 times), so the credit must cover that too.
     // Calls pinned to Baidu alone charged about 0.98 times the reference price (2026-11-27), so 1.2 covers them.
     if (base.pricing === 'reference') most *= base.providers?.length === 1 && base.providers[0] === 'baidu' ? 1.2 : 1.8;
-    // Free coordination (searches) is paid on top of the budgets: 11-26% of work in test-qr-free-coord (2026-11-28).
-    if (base.freeCoordination && base.librarySearch) most *= 1.3;
+    // Free coordination (searches) is paid on top of the budgets. With the whole search reply free it reached 50-66%
+    // of work (qr-4); with only the search line free it is the reply's input tokens, a small part.
+    if (base.freeCoordination && base.librarySearch) most *= base.freeSearchTokens === undefined ? 1.7 : 1.3;
     if (left != null && left < most * 1.1) { console.error(`The key has $${left.toFixed(2)} left; this test can spend up to $${most.toFixed(2)}. Add credit first.`); process.exit(1); }
   }
   const id = pick('run', `${stub ? 'stub-' : ''}community-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}`);

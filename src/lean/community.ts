@@ -148,6 +148,11 @@ export interface CommunityOptions {
    *  tries a proof, including the one after being told a lemma is already there: that is work, the same in every setup
    *  (until 2026-11-28 that reply was free, which booked shared and OSO labs' work as coordination). Unset: every reply counts. */
   freeCoordination?: boolean;
+  /** With freeCoordination: the output tokens of a search reply the harness pays for (the search line itself; 100 by
+   *  default from the CLI). Output beyond that is the lab thinking before it searches, which is work: the lab pays, as
+   *  in every other reply. Unset: the whole search reply is free, as before 2026-11-28 (qr-4: search replies averaged
+   *  1,700 to 3,000 output tokens, and the setups that searched twice as often got twice the free thinking). */
+  freeSearchTokens?: number;
   /** Which problem set: the main 8 targets (default) or those plus the harder targets (see lean/reference-dag-hard.md). */
   problems?: Problems;
   /** Enforced persona features, per lab: repairs per action, reasoning effort, and whether it sees others' results. */
@@ -580,11 +585,15 @@ ${last.length && !this.opts.plainPlanner ? `Last round:\n${last.join('\n')}\n\n`
       // A search is not an attempt: it does not use up a repair.
       const query = this.opts.librarySearch ? /ACTION:\s*search\b[ \t]*(.*)/i.exec(text) : null;
       const searching = !!query && searches < 3 && this.spent[i] - (this.opts.freeCoordination ? c : 0) < this.budgetOf(i);
-      // A reply that only searched is coordination: the harness's cost. Every reply that tries a proof is the lab's.
+      // A reply that only searched is coordination: the harness's cost. Every reply that tries a proof is the lab's,
+      // and so is the thinking in a search reply: its output beyond the search line (freeSearchTokens).
       if (this.opts.freeCoordination && searching) {
-        this.spent[i] -= c; counted -= c; coordCost += c; this.coord[i] += c;
-        for (const key of ['input', 'output', 'cacheRead', 'cacheWrite'] as const) coordUsage[key] += reply.usage[key];
-        coordUsage.cost = (coordUsage.cost ?? 0) + (reply.usage.cost ?? 0);
+        const extra = this.opts.freeSearchTokens === undefined ? 0 : Math.max(0, reply.usage.output - this.opts.freeSearchTokens);
+        const thinking = extra ? Math.min(c, price({ input: 0, output: extra, cacheRead: 0, cacheWrite: 0 })) : 0, free = c - thinking;
+        this.spent[i] -= free; counted -= free; coordCost += free; this.coord[i] += free;
+        for (const key of ['input', 'cacheRead', 'cacheWrite'] as const) coordUsage[key] += reply.usage[key];
+        coordUsage.output += reply.usage.output - extra;
+        coordUsage.cost = (coordUsage.cost ?? 0) + (reply.usage.cost ?? 0) * (c ? free / c : 1);
       }
       if (searching) {
         searches++; k--;
