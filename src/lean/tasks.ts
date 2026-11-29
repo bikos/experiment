@@ -41,14 +41,17 @@ export const FREE = ['OSO.u_succ_succ', 'OSO.L_succ_succ', // L_succ_succ: bigge
 // The bigger set (2026-11-20) keeps the main set's 8 targets and adds areas D (search trees) and E (counting).
 // The deep set (2026-11-23) stands alone: its own numbers, from zero to Fermat's little theorem, one posted target.
 // The QR set (2026-11-25) builds on the same numbers, from zero to quadratic reciprocity, one posted target.
-export type Problems = 'main' | 'hard' | 'big' | 'deep' | 'qr';
+// The QR set with milestones (2026-11-29, 'qrm') is the QR set with eight of its steps posted as targets too, so
+// bounties are paid within a run's money and the reward rules have something to act on (lean/milestones.py).
+export type Problems = 'main' | 'hard' | 'big' | 'deep' | 'qr' | 'qrm';
+export const isQr = (problems: Problems) => problems === 'qr' || problems === 'qrm';
 /** The sets built on the deep set's own numbers. */
-export const onN = (problems: Problems) => problems === 'deep' || problems === 'qr';
+export const onN = (problems: Problems) => problems === 'deep' || isQr(problems);
 /** The problem set when none is given: OSO_PROBLEMS (the CLI sets it from --problems), else main. */
-export const defaultProblems = (): Problems => (['hard', 'big', 'deep', 'qr'].includes(process.env.OSO_PROBLEMS ?? '') ? process.env.OSO_PROBLEMS as Problems : 'main');
+export const defaultProblems = (): Problems => (['hard', 'big', 'deep', 'qr', 'qrm'].includes(process.env.OSO_PROBLEMS ?? '') ? process.env.OSO_PROBLEMS as Problems : 'main');
 /** The namespace opened inside `OSO` for statements: the matrices, or the deep set's numbers. */
 export const opened = (problems: Problems = defaultProblems()) => (onN(problems) ? 'N' : 'M2');
-export const filesOf = (problems: Problems): [string, Task['area']][] => problems === 'deep' ? [['Deep', 'P']] : problems === 'qr' ? [['Deep', 'P'], ['QR', 'Q']] : [['A', 'A'], ['B', 'B'], ['C', 'C'], ['Cross', 'cross'],
+export const filesOf = (problems: Problems): [string, Task['area']][] => problems === 'deep' ? [['Deep', 'P']] : isQr(problems) ? [['Deep', 'P'], ['QR', 'Q']] : [['A', 'A'], ['B', 'B'], ['C', 'C'], ['Cross', 'cross'],
   ...(problems === 'hard' ? [['Hard', 'cross'] as [string, Task['area']]] : []),
   ...(problems === 'big' ? [['BigA', 'A'], ['BigAC', 'cross'], ['BigDE', 'D']] as [string, Task['area']][] : [])];
 
@@ -91,7 +94,7 @@ export function parseReference(problems: Problems = defaultProblems()): Map<stri
 export function loadTasks(problems: Problems = defaultProblems()): Task[] {
   const src = parseReference(problems);
   const rows: { depth: number; name: string; area: Task['area']; posted: string; uses: string[] }[] = [];
-  for (const line of (problems === 'big' ? ['reference-dag-big.md'] : problems === 'deep' ? ['reference-dag-deep.md'] : problems === 'qr' ? ['reference-dag-qr.md'] : ['reference-dag.md', ...(problems === 'hard' ? ['reference-dag-hard.md'] : [])]).flatMap((f) => readFileSync(join(LEAN_DIR, f), 'utf8').split('\n'))) {
+  for (const line of (problems === 'big' ? ['reference-dag-big.md'] : problems === 'deep' ? ['reference-dag-deep.md'] : problems === 'qr' ? ['reference-dag-qr.md'] : problems === 'qrm' ? ['reference-dag-qrm.md'] : ['reference-dag.md', ...(problems === 'hard' ? ['reference-dag-hard.md'] : [])]).flatMap((f) => readFileSync(join(LEAN_DIR, f), 'utf8').split('\n'))) {
     if (!/^\| \d/.test(line)) continue;
     const [depth, name, area, posted, uses] = line.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
     const q = (n: string) => `OSO.${n.replace(/`/g, '')}`;
@@ -165,7 +168,7 @@ export function definitions(problems: Problems = defaultProblems()): string {
   if (onN(problems)) {
     const ref = parseReference(problems);
     return readFileSync(join(LEAN_DIR, 'Problems', 'DeepDefs.lean'), 'utf8').trimEnd()
-      + (problems === 'qr' ? '\n\n' + readFileSync(join(LEAN_DIR, 'Problems', 'QrDefs.lean'), 'utf8').replace(/^import .*\n/m, '').trimEnd() : '')
+      + (isQr(problems) ? '\n\n' + readFileSync(join(LEAN_DIR, 'Problems', 'QrDefs.lean'), 'utf8').replace(/^import .*\n/m, '').trimEnd() : '')
       + free(FREE.filter((n) => ref.has(n)).map((n) => `${n} ${ref.get(n)!.signature}`).join('; '));
   }
   if (problems !== 'big') return main.trimEnd() + free('OSO.u_succ_succ (n : Nat) : u (n + 2) = 5 * u (n + 1) + 3 * u n');
