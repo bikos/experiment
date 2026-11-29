@@ -44,6 +44,8 @@ const lines = (f: string) => (existsSync(f) ? readFileSync(f, 'utf8').split('\n'
 // Money points for the line graph: mean targets proved by each setup once each run has spent that much.
 const GRID = 40;
 let problems: CommunityOptions['problems'] = 'main', cap = 0, first: CommunityOptions | null = null;
+/** A by-round list with its gaps filled from the round before, rounded (per: 1e4 for dollars, 1 for counts). */
+const filled = (xs: number[], per: number) => { let last = 0; return Array.from({ length: xs.length }, (_, i) => { if (xs[i] !== undefined) last = xs[i]; return Math.round(per * last) / per; }); };
 const setups = sources.map(({ key, from, repeats, earlier }) => {
   let opts: CommunityOptions | null = null;
   const tried: Record<string, Record<number, [number, number]>> = {};
@@ -67,9 +69,27 @@ const setups = sources.map(({ key, from, repeats, earlier }) => {
     // and every attempt at a target (round, accepted or not).
     const provedAt: Record<string, number> = {}, spentBy: number[] = [];
     const seen = new Set<string>(), reached = new Set<string>();
+    // Why setups differ: by the end of each round, all money (work and the searches we paid for), turns taken and
+    // turns that ended on a duplicate with nothing gained; and where the turns went over the whole run.
+    let total = 0, turnsN = 0, lost = 0;
+    const totalBy: number[] = [], turnsBy: number[] = [], lostBy: number[] = [];
+    const why = { turns: 0, accepted: 0, repeats: 0, lost: 0, failed: 0, retries: 0, searches: 0, tries: 0 };
     for (const a of actions) {
       spent += costOf(a);
       spentBy[a.round] = spent;
+      if (a.kind !== 'plan') {
+        const dupEnd = !a.ok && /duplicate/.test(a.reason ?? '');
+        total += costOf(a) + coordOf(a); turnsN++; if (dupEnd) lost++;
+        totalBy[a.round] = total; turnsBy[a.round] = turnsN; lostBy[a.round] = lost;
+        why.turns++;
+        if (a.ok) why.accepted++; else if (dupEnd) why.lost++; else why.failed++;
+        // Proved again what another lab holds and this one cannot see: accepted, but work done twice.
+        if (a.ok && /duplicate of lab \d+'s/.test(a.reason ?? '')) why.repeats++;
+        for (const t of a.transcript ?? []) {
+          if ((t as { search?: string }).search !== undefined) why.searches++; else why.tries++;
+          if (t.errors?.some((e) => e.startsWith('Already in the library'))) why.retries++;
+        }
+      }
       if (a.kind === 'target' && a.target) {
         if (a.ok && provedAt[a.target] === undefined) provedAt[a.target] = a.round;
         ((tried[a.target] ??= {})[a.round] ??= [0, 0])[a.ok ? 0 : 1]++;
@@ -111,7 +131,8 @@ const setups = sources.map(({ key, from, repeats, earlier }) => {
         return got.map((a) => ({ n: a.entry!, lab: a.agent + 1, round: a.round, target: a.kind === 'target' ? a.target : undefined, s: a.signature, onMap: !!covers[a.entry!]?.length || inCombo.has(a.entry!),
           uses: [...new Set((a.uses ?? []).map((u) => u.replace(/^OSO\./, '')).filter((u) => names.has(u) && u !== a.entry))] }));
       })(),
-      spentBy: Array.from({ length: spentBy.length }, (_, i) => Math.round(1e4 * (spentBy.slice(0, i + 1).filter((x) => x !== undefined).at(-1) ?? 0)) / 1e4),
+      spentBy: filled(spentBy, 1e4),
+      totalBy: filled(totalBy, 1e4), turnsBy: filled(turnsBy, 1), lostBy: filled(lostBy, 1), why,
     };
   });
   return { key, from, earlier, repeats, label: (opts ? osoLabel(key, opts) : key) + (earlier ? ` (earlier run: ${from})` : ''), params: opts ? osoParams(opts) : '', reps, tried };
