@@ -513,6 +513,31 @@ test('free coordination: thinking in a search reply is the lab\'s cost; only the
   // Without the limit the whole search reply is free, as in qr-4 and before.
   const loose = await turn('loose', {});
   near(loose.cost, 0.01); near(loose.coordCost, 1.5);
+  // Thinking that uses up the budget ends the turn: the search is still refunded, but no further reply is made.
+  const over = await turn('over', { freeSearchTokens: 100, budget: 0.3 });
+  near(over.cost, 0.4); near(over.coordCost, 1.1); assert.equal(over.reason, 'budget spent'); assert.equal(over.turns, 1);
+  // Where budgets count the provider's charge, the thinking's share of that charge is the lab's (not its list price).
+  const charged = (_m: string, u: { input: number; output: number; cost?: number }) => u.cost ?? (u.input + u.output) / 1000;
+  let k = 0;
+  const chat = (async () => (k++ === 0 ? { text: 'ACTION: search add zero', content: 'x', usage: { input: 1000, output: 500, cacheRead: 0, cacheWrite: 0, cost: 15 }, stop: 'stop' }
+    : { text: 'ACTION: pass', content: 'x', usage: { input: 0, output: 10, cacheRead: 0, cacheWrite: 0, cost: 0.1 }, stop: 'stop' })) as never;
+  await runCommunity({ ...opts, freeSearchTokens: 100 }, () => chat, charged, 'charged', () => {}, root);
+  const ch = JSON.parse(readFileSync(join(root, 'charged', 'actions.jsonl'), 'utf8').trim().split('\n')[0]);
+  near(ch.cost, 4.1); near(ch.coordCost, 11);
+});
+
+test('citable: a lab can cite its own results and what others have published, in the order it got them', async () => {
+  const { citable } = await import('../src/lean/community.ts');
+  const act = (agent: number, entry: string, more: object = {}) => ({ round: 1, agent, model: 'm', kind: 'lemma' as const, ok: true, turns: 1, spentAfter: 0, transcript: [], t: 0, usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }, entry, ...more });
+  const log = [act(0, 'a'), act(0, 'unused'), act(1, 'b'), act(0, 'target_M1', { kind: 'target', target: 'M1', uses: ['OSO.a'] }), act(1, 'target_M1_2', { kind: 'target', target: 'M1', reason: 'already solved by another lab: duplicate' }), act(2, 'failed', { ok: false })];
+  const agents = ['m', 'm', 'm'];
+  // Traditional: a proved target publishes its author's results it rests on; the rest stay private.
+  assert.deepEqual(citable(log as never, { rules: 'traditional', agents }), [['a', 'unused', 'target_M1'], ['b', 'a', 'target_M1', 'target_M1_2'], ['a', 'target_M1']]);
+  // Public at once: everyone gets everything, in order.
+  assert.deepEqual(citable(log as never, { rules: 'shared', agents })[2], ['a', 'unused', 'b', 'target_M1', 'target_M1_2']);
+  // Labs choose: a lemma with PUBLISH: yes is published, one without is kept.
+  const chosen = [act(0, 'kept', { transcript: [{ text: 'ACTION: lemma\nPUBLISH: no' }] }), act(0, 'given', { transcript: [{ text: 'ACTION: lemma\nPUBLISH: yes' }] })];
+  assert.deepEqual(citable(chosen as never, { rules: 'oso', publishing: 'choose', agents })[1], ['given']);
 });
 
 test('money: costOf is the labs\' work only, coordOf the searches, at the same price; old runs split by the charge', async () => {
@@ -532,6 +557,8 @@ test('money: costOf is the labs\' work only, coordOf the searches, at the same p
   // A turn lost to an error: no tokens, only charges.
   const err = { ...base, kind: 'error' as const, usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }, cost: 0.002, coordCost: 0.001 };
   assert.equal(coordOf(err), 0.001);
+  assert.equal(costOf(err), 0.002);
+  assert.equal(costOf({ ...err, coordCost: undefined }), 0.002);
   assert.equal(costOf({ ...base, usage: u(3000), cost: 0.003 }), ref(3000));
 });
 

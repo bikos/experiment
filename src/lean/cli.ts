@@ -149,6 +149,7 @@ if (cmd === 'community') {
     ...(['yes', 'no'].includes(pick('may-stop', 'yes')) ? [] : [`may-stop must be yes or no (got ${pick('may-stop', 'yes')})`]),
     ...(['yes', 'no'].includes(pick('small-steps', 'no')) ? [] : [`small-steps must be yes or no (got ${pick('small-steps', 'no')})`]),
     ...(Number.isInteger(Number(pick('library-search', '60'))) && Number(pick('library-search', '60')) >= 0 ? [] : [`library-search must be a whole number (got ${pick('library-search', '60')})`]),
+    ...(pick('free-search-tokens', '100') === 'all' || (/^\d+$/.test(pick('free-search-tokens', '100'))) ? [] : [`free-search-tokens must be a whole number or all (got ${pick('free-search-tokens', '100')})`]),
     ...(Number.isInteger(Number(pick('show-failures', '0'))) && Number(pick('show-failures', '0')) >= 0 ? [] : [`show-failures must be a whole number (got ${pick('show-failures', '0')})`]),
     ...[['repeats', '1'], ['from-rep', '1'], ['k', '2']].filter(([n, d]) => !(Number.isInteger(Number(pick(n, d))) && Number(pick(n, d)) >= 1)).map(([n, d]) => `${n} must be a whole number, at least 1 (got ${pick(n, d)})`),
     // --continue cannot carry money-follows-earnings state: refused here, before any setup spends (a mixed run would

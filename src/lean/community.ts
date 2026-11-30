@@ -584,12 +584,17 @@ ${last.length && !this.opts.plainPlanner ? `Last round:\n${last.join('\n')}\n\n`
       const text = reply.text;
       // A search is not an attempt: it does not use up a repair.
       const query = this.opts.librarySearch ? /ACTION:\s*search\b[ \t]*(.*)/i.exec(text) : null;
-      const searching = !!query && searches < 3 && this.spent[i] - (this.opts.freeCoordination ? c : 0) < this.budgetOf(i);
       // A reply that only searched is coordination: the harness's cost. Every reply that tries a proof is the lab's,
       // and so is the thinking in a search reply: its output beyond the search line (freeSearchTokens).
+      // The thinking's share of the reply's cost is taken from token prices without the provider's charge, then
+      // applied to what the reply counted (c): pricing the extra tokens alone would fall back to list prices where
+      // budgets count the charge, and book most of the thinking to the harness.
+      const extra = query && this.opts.freeCoordination && this.opts.freeSearchTokens !== undefined ? Math.max(0, reply.usage.output - this.opts.freeSearchTokens) : 0;
+      const whole = extra ? price({ input: reply.usage.input, output: reply.usage.output, cacheRead: reply.usage.cacheRead, cacheWrite: reply.usage.cacheWrite }) : 0;
+      const thinking = extra && whole > 0 ? Math.min(c, c * price({ input: 0, output: extra, cacheRead: 0, cacheWrite: 0 }) / whole) : 0;
+      const free = query && this.opts.freeCoordination ? c - thinking : 0;
+      const searching = !!query && searches < 3 && this.spent[i] - (this.opts.freeCoordination ? c : 0) < this.budgetOf(i);
       if (this.opts.freeCoordination && searching) {
-        const extra = this.opts.freeSearchTokens === undefined ? 0 : Math.max(0, reply.usage.output - this.opts.freeSearchTokens);
-        const thinking = extra ? Math.min(c, price({ input: 0, output: extra, cacheRead: 0, cacheWrite: 0 })) : 0, free = c - thinking;
         this.spent[i] -= free; counted -= free; coordCost += free; this.coord[i] += free;
         for (const key of ['input', 'cacheRead', 'cacheWrite'] as const) coordUsage[key] += reply.usage[key];
         coordUsage.output += reply.usage.output - extra;
@@ -599,6 +604,9 @@ ${last.length && !this.opts.plainPlanner ? `Last round:\n${last.join('\n')}\n\n`
         searches++; k--;
         const found = search(query[1], this.visible(i), (e) => ({ name: e.name, statement: e.signature }));
         transcript.push({ ...(reply.reasoning ? { reasoning: reply.reasoning } : {}), stop: reply.stop, output: reply.usage.output, text, proof: null, errors: [], search: query[1].trim(), found: found.length });
+        // The thinking in a search reply is the lab's: when it uses up the budget the turn ends here, as after any
+        // other reply (before 2026-11-29 the lab went on to search and try again, over its budget).
+        if (this.spent[i] >= this.budgetOf(i)) { reason = 'budget spent'; break; }
         messages.push({ role: 'assistant', content: reply.content });
         messages.push({ role: 'user', content: `${found.length ? '```lean\n' + found.map((e) => this.libLine(e, i)).join('\n') + '\n```' : 'No matches.'}\n\n${searches < 3 ? 'Search again, or take' : 'No more searches this turn. Take'} your action in the same format.` });
         continue;
@@ -807,7 +815,12 @@ export function audit(r: CommunityResult, cost: (a: Action) => number = (a) => a
 
 /** What a whole action cost, coordination included: its tokens at the model's reference price (prices.ts), so runs on
  *  different days compare; for a model without one, the charge, or the list price for runs recorded before charges were used. */
-const wholeOf = (a: Action) => (a.usage ? referenceCost(a.model, a.usage) : null) ?? (a.cost !== undefined ? a.cost + (a.coordCost ?? 0) : a.listCost) ?? 0;
+const wholeOf = (a: Action) => {
+  // A turn lost to an error is logged with no tokens: its charges are all there is (priced at zero, the work it
+  // had already paid for went missing from every total).
+  const noTokens = !!a.usage && !(a.usage.input + a.usage.output + a.usage.cacheRead + a.usage.cacheWrite);
+  return (a.usage && !noTokens ? referenceCost(a.model, a.usage) : null) ?? (a.cost !== undefined ? a.cost + (a.coordCost ?? 0) : a.listCost) ?? 0;
+};
 /** Tokens of `u` less those of `v`. */
 const less = (u: Usage, v: Usage): Usage => ({ input: u.input - v.input, output: u.output - v.output, cacheRead: u.cacheRead - v.cacheRead, cacheWrite: u.cacheWrite - v.cacheWrite, cost: (u.cost ?? 0) - (v.cost ?? 0) });
 /** The labs' work only: coordination the harness paid for (coordOf) is left out. */
@@ -825,6 +838,30 @@ export const coordOf = (a: Action) => {
   // A turn lost to an error has no tokens: its charges are all there is.
   return whole ? whole * a.coordCost / ((a.cost ?? 0) + a.coordCost) : a.coordCost;
 };
+/** The results each lab can cite, by entry name, in the order they became available to it: its own as it proves
+ *  them, another lab's once published. Replayed from a run's actions, so it works on a run still going. Where results
+ *  are public at once every lab gets everything; under traditional rules a proved target publishes its author's own
+ *  results it rests on, and where labs choose so does a lemma with PUBLISH: yes (publishBundle). Each list only grows
+ *  at its end. */
+export function citable(actions: Action[], opts: Pick<CommunityOptions, 'rules' | 'publishing' | 'agents'>): string[][] {
+  const out: string[][] = opts.agents.map(() => []), has = opts.agents.map(() => new Set<string>());
+  const byName = new Map<string, Action>(), open = new Set<string>();
+  const give = (lab: number, name: string) => { if (has[lab] && !has[lab].has(name)) { has[lab].add(name); out[lab].push(name); } };
+  const publish = (name: string) => { if (!open.has(name)) { open.add(name); out.forEach((_, lab) => give(lab, name)); } };
+  const bundle = (a: Action, seen = new Set<string>()) => {
+    for (const u of a.uses ?? []) { const b = byName.get(u.split('.').pop()!); if (b && b.agent === a.agent && !seen.has(b.entry!)) { seen.add(b.entry!); bundle(b, seen); } }
+    publish(a.entry!);
+  };
+  const atOnceAll = atOnce(opts.rules) && opts.publishing !== 'choose';
+  for (const a of actions) {
+    if (!a.ok || !a.entry) continue;
+    byName.set(a.entry, a); give(a.agent, a.entry);
+    if (atOnceAll) publish(a.entry);
+    else if (opts.rules === 'independent') continue;
+    else if (a.kind === 'target' ? !/already solved/.test(a.reason ?? '') : a.kind === 'lemma' && opts.publishing === 'choose' && publishChoice((a.transcript ?? []).map((t) => t.text ?? '')) === 'yes') bundle(a);
+  }
+  return out;
+}
 /** Whether a run's money is the provider's charge (true) or list prices (older runs). */
 export const charged = (r: CommunityResult) => r.actions.every((a) => a.cost !== undefined);
 

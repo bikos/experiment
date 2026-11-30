@@ -7,14 +7,16 @@
 // lemmas is missed by this first pass. A second pass takes each step still not reached and asks Lean for it by
 // rewriting with the labs' lemmas only (`simp only`), or by chaining them (`solve_by_elim`, 4 deep), never unfolding
 // definitions; Lean's axiom list names the lab
-// lemmas it used, so the step counts as reached once the last of them was proved (`combos`). Works for any problem set: it reads the
-// run's options and the set's reference files.
+// lemmas it used, so the step counts as reached once the last of them was proved (`combos`). Posted targets a lab has
+// proved (the QR set's milestones) are results it can cite too, so the second pass may use them. Where results are
+// private, a lab's lemmas are tried with what other labs have published to it, not with their private ones.
+// Works for any problem set: it reads the run's options and the set's reference files.
 // Writes <run dir>/matches.json and checks only lemmas it has not checked before, so it can run every minute.
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { atOnce, type Action, type CommunityOptions } from '../src/lean/community.ts';
+import { atOnce, citable, type Action, type CommunityOptions } from '../src/lean/community.ts';
 import { definitions, filesOf, FREE, LEAN_DIR, loadTasks, opened, type Problems } from '../src/lean/tasks.ts';
 import { statementKey } from '../src/lean/search.ts';
 
@@ -123,13 +125,23 @@ for (const a of fresh) { saved.checked[a.entry!] = a.signature!; saved.covers[a.
 // Second pass: steps no single lemma gives, from all the run's lab lemmas together, by rewriting with them only.
 // Redone when due (a new lemma can complete a step). Hypotheses of the step may be used (`*`).
 if (comboDue) {
-  const all = actions.filter((a) => a.ok && a.entry && a.kind === 'lemma' && a.signature);
+  // What can be put together: lab lemmas, and posted targets a lab has proved (their statements are the set's own;
+  // only the sets whose targets sit in the OSO namespace, as the deep and QR sets' do).
+  const targetSig = new Map(loadTasks(problems).filter((t) => t.posted && t.ns === 'OSO').map((t) => [t.publicId, t.signature]));
+  const sigOf = (a: Action) => (a.kind === 'lemma' ? a.signature : a.kind === 'target' && a.target ? targetSig.get(a.target) : undefined);
+  const all = actions.filter((a) => a.ok && a.entry && sigOf(a));
+  const at = new Map(all.map((a, i) => [a.entry!, i]));
   const single = new Set(Object.values(saved.covers).flat());
   // Labs that cannot see each other's results cannot put them together: where results are private (traditional,
-  // independent, labs choosing what to publish) each lab's lemmas are tried on their own, not pooled. Pooled, qr-4's
-  // traditional run got 5 of its 8 such steps from lemmas of different labs.
+  // independent, labs choosing what to publish) each lab has its own pool, not one for all. Pooled, qr-4's
+  // traditional run got 5 of its 8 such steps from lemmas of different labs. A lab's pool is what it can cite: its
+  // own results and those others have published (with a proved target, or by choice), in the order it got them.
   const pooled = atOnce(opts.rules) && opts.publishing !== 'choose';
-  const author = new Map(all.map((a) => [a.entry!, a.agent]));
+  // The same target proved by several labs is one statement: once in a pool.
+  const once = (items: number[]) => { const got = new Set<string>(); return items.filter((i) => all[i].kind !== 'target' || (!got.has(all[i].target!) && !!got.add(all[i].target!))); };
+  const pools = (pooled ? [{ id: 'all', items: all.map((_, i) => i) }] : citable(actions, opts).map((names, lab) => ({ id: String(lab), items: names.map((n) => at.get(n)).filter((i): i is number => i !== undefined) })))
+    .map((p) => ({ id: p.id, items: once(p.items) })).filter((p) => p.items.length);
+  const holds = pools.map((p) => new Set(p.items.map((i) => all[i].entry!)));
   const combos: Record<string, string[]> = {};
   const tried = saved.tried ?? {}, triedAt = saved.triedAt ?? {};
   // A step the same tactics prove with no lab lemma (it holds by the definitions) is not the labs' work, whichever
@@ -146,22 +158,21 @@ if (comboDue) {
     unknown.forEach((t, k) => { const name = `${t.ns}.oso_bare_${k}`; if (log.includes(`'${name}'`)) bare[t.name] = held.has(name); });
   }
   saved.bare = bare;
-  const kept = Object.fromEntries(Object.entries(saved.combos ?? {}).filter(([step, used]) => used.length && !single.has(step) && !bare[step] && (pooled || new Set(used.map((e) => author.get(e))).size === 1)));
+  const kept = Object.fromEntries(Object.entries(saved.combos ?? {}).filter(([step, used]) => used.length && !single.has(step) && !bare[step] && holds.some((h) => used.every((e) => h.has(e)))));
   const left = steps.filter((t) => !single.has(t.name) && !kept[t.name] && !bare[t.name]);
   if (all.length && left.length) {
     const open = opened(problems);
     const lines = [...filesOf(problems).map(([f]) => `import Reference.${f}`), 'set_option autoImplicit false', '', 'namespace OSO.Lab', `open ${open}`,
-      ...all.map((a, i) => `axiom e${i} ${axiomLine(a.signature!)}`), 'end OSO.Lab', ''];
-    const used = all.map((a) => defsOf(a.signature!));
-    const pools = pooled ? [all.map((_, i) => i)] : [...new Set(all.map((a) => a.agent))].map((lab) => all.map((_, i) => i).filter((i) => all[i].agent === lab));
+      ...all.map((a, i) => `axiom e${i} ${axiomLine(sigOf(a)!)}`), 'end OSO.Lab', ''];
+    const used = all.map((a) => defsOf(sigOf(a)!));
     const tries: { t: (typeof left)[number]; name: string; key: string }[] = [], full: Record<string, number> = {}, size: Record<string, number> = {};
-    pools.forEach((pool, g) => {
+    pools.forEach(({ id, items: pool }, g) => {
       // Lemmas that make the rewriting loop are left out: the reverse of an earlier lemma in the pool (`a + (b + c) =
       // a + b + c` after `a + b + c = a + (b + c)`: with both, every step in qr-4's libraries ran out of time), and an
       // equation whose left side is a bare variable with no condition (`a = a * 1`).
       const seen = new Set<string>(), loops = new Set<number>();
       for (const i of pool) {
-        const sig = all[i].signature!, body = conclusion(sig), eq = splitEq(body), head = sig.slice(0, sig.length - body.length);
+        const sig = sigOf(all[i])!, body = conclusion(sig), eq = splitEq(body), head = sig.slice(0, sig.length - body.length);
         if (eq && ((!sig.includes('→') && /^\s*[\p{L}_][\p{L}\p{N}_']*\s*$/u.test(eq[0])) || seen.has(statementKey(`${head} ${eq[1]} = ${eq[0]}`)))) loops.add(i);
         seen.add(statementKey(sig));
       }
@@ -170,7 +181,7 @@ if (comboDue) {
         // overlapping): with every lemma at once (300 and more), each step ran out of Lean's time and the pass found
         // nothing, so bigger libraries lost steps (qr-4, 2026-11-28). A window that proves the step is enough.
         // The list only grows at its end, so a window of 80 that failed stays failed: later passes start after it.
-        const mine = defsOf(t.signature), key = `${t.name}|${pooled ? 'all' : all[pool[0]].agent}`;
+        const mine = defsOf(t.signature), key = `${t.name}|${id}`;
         const ok = pool.filter((i) => !loops.has(i) && [...used[i]].every((d) => mine.has(d)));
         // No new lemma for this step since it was last tried: the answer is the same.
         if (triedAt[key] === ok.length) return;

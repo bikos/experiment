@@ -45,6 +45,8 @@ export const FREE = ['OSO.u_succ_succ', 'OSO.L_succ_succ', // L_succ_succ: bigge
 // bounties are paid within a run's money and the reward rules have something to act on (lean/milestones.py).
 export type Problems = 'main' | 'hard' | 'big' | 'deep' | 'qr' | 'qrm';
 export const isQr = (problems: Problems) => problems === 'qr' || problems === 'qrm';
+/** The map files of a problem set (the one place that lists them: loadTasks reads them, the manifest hashes them). */
+export const dagFiles = (problems: Problems): string[] => problems === 'big' ? ['reference-dag-big.md'] : problems === 'deep' ? ['reference-dag-deep.md'] : problems === 'qr' ? ['reference-dag-qr.md'] : problems === 'qrm' ? ['reference-dag-qrm.md'] : ['reference-dag.md', ...(problems === 'hard' ? ['reference-dag-hard.md'] : [])];
 /** The sets built on the deep set's own numbers. */
 export const onN = (problems: Problems) => problems === 'deep' || isQr(problems);
 /** The problem set when none is given: OSO_PROBLEMS (the CLI sets it from --problems), else main. */
@@ -94,7 +96,7 @@ export function parseReference(problems: Problems = defaultProblems()): Map<stri
 export function loadTasks(problems: Problems = defaultProblems()): Task[] {
   const src = parseReference(problems);
   const rows: { depth: number; name: string; area: Task['area']; posted: string; uses: string[] }[] = [];
-  for (const line of (problems === 'big' ? ['reference-dag-big.md'] : problems === 'deep' ? ['reference-dag-deep.md'] : problems === 'qr' ? ['reference-dag-qr.md'] : problems === 'qrm' ? ['reference-dag-qrm.md'] : ['reference-dag.md', ...(problems === 'hard' ? ['reference-dag-hard.md'] : [])]).flatMap((f) => readFileSync(join(LEAN_DIR, f), 'utf8').split('\n'))) {
+  for (const line of dagFiles(problems).flatMap((f) => readFileSync(join(LEAN_DIR, f), 'utf8').split('\n'))) {
     if (!/^\| \d/.test(line)) continue;
     const [depth, name, area, posted, uses] = line.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
     const q = (n: string) => `OSO.${n.replace(/`/g, '')}`;

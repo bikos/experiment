@@ -3,7 +3,7 @@
 // decided goes out (targets and lemmas proved or not, money spent): no proofs, no model thinking.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { atOnce, coordOf, costOf, mintOf, type Action, type CommunityOptions } from '../src/lean/community.ts';
+import { atOnce, citable, coordOf, costOf, mintOf, type Action, type CommunityOptions } from '../src/lean/community.ts';
 import { ROOT } from '../src/paths.ts';
 import { EXPERIMENT_ANSWERS, EXPERIMENT_NAMES, EXPERIMENT_QUESTIONS } from '../src/lean/names.ts';
 
@@ -77,10 +77,12 @@ const setups = sources.map(({ key, from, repeats, earlier }) => {
     for (const a of actions) {
       spent += costOf(a);
       spentBy[a.round] = spent;
+      // All money counts every action, the planner's too (turns and duplicates below do not).
+      total += costOf(a) + coordOf(a); totalBy[a.round] = total;
       if (a.kind !== 'plan') {
         const dupEnd = !a.ok && /duplicate/.test(a.reason ?? '');
-        total += costOf(a) + coordOf(a); turnsN++; if (dupEnd) lost++;
-        totalBy[a.round] = total; turnsBy[a.round] = turnsN; lostBy[a.round] = lost;
+        turnsN++; if (dupEnd) lost++;
+        turnsBy[a.round] = turnsN; lostBy[a.round] = lost;
         why.turns++;
         if (a.ok) why.accepted++; else if (dupEnd) why.lost++; else why.failed++;
         // Proved again what another lab holds and this one cannot see: accepted, but work done twice.
@@ -127,9 +129,10 @@ const setups = sources.map(({ key, from, repeats, earlier }) => {
       })(),
       // Steps credited only to several lemmas together (the matcher's second pass): shown apart, not in the main count.
       combined: Object.keys(combos).filter((step) => !Object.values(covers).some((c) => c.includes(step))),
-      // Where results are private, no lab holds the union: the steps each lab holds itself (one lemma gives the step).
+      // Where results are private, no lab holds the union: the steps each lab can cite (one lemma gives the step),
+      // from its own lemmas and those other labs have published (with a proved target, or by choice).
       labSteps: opts && !(atOnce(opts.rules) && opts.publishing !== 'choose')
-        ? opts.agents.map((_, lab) => new Set(actions.filter((a) => a.ok && a.entry && a.agent === lab).flatMap((a) => covers[a.entry!] ?? [])).size) : undefined,
+        ? citable(actions, opts).map((names) => new Set(names.flatMap((n) => covers[n] ?? [])).size) : undefined,
       library: (() => {
         const got = actions.filter((a) => a.ok && a.entry);
         const names = new Set(got.map((a) => a.entry!));
