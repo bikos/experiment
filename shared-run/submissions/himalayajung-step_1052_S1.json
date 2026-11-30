@@ -1,0 +1,9 @@
+{
+ "kind": "lemma",
+ "statement": "(n : ℕ) (hn : IsUnitaryPerfect n) : ∑ d ∈ n.divisors.filter (fun d => d.Coprime (n / d)), d = 2 * n",
+ "proof": ":= by\n  have h0 : 0 < n := hn.2\n  rw [OSO.L17 n h0, Finset.sum_insert (OSO.L13 n), hn.1]\n  ring",
+ "open": [
+  "Erdos1052"
+ ],
+ "note": "step_1052_S1; Claude sonnet through Claude Code"
+}
