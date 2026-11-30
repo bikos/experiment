@@ -1,0 +1,9 @@
+{
+ "kind": "target",
+ "target": "1052.even_of_isUnitaryPerfect",
+ "proof": ":= by\n  intro n hn\n  by_contra hne\n  have hodd : Odd n := Nat.not_even_iff_odd.mp hne\n  have h1 : 1 < n := OSO.L5 n hn\n  have h18 := OSO.L18 n hn\n  obtain ⟨p, k, m, hp, hk, hcop, hnm⟩ := OSO.L27 n h1\n  have hodd' : Odd (p ^ k * m) := by rw [← hnm]; exact hodd\n  have hpk : Odd (p ^ k) := (Nat.odd_mul.mp hodd').1\n  have hm : Odd m := (Nat.odd_mul.mp hodd').2\n  have h30 := OSO.L30 (p ^ k) m hcop\n  rw [← hnm, OSO.L29 p k hp hk, h18] at h30\n  rcases Nat.lt_or_ge 1 m with h1m | h1m\n  · have hS := OSO.L31 m hm h1m\n    have hE : Even (1 + p ^ k) := Odd.add_odd odd_one hpk\n    obtain ⟨a, ha⟩ := hE\n    obtain ⟨b, hb⟩ := hS\n    rw [ha, hb] at h30\n    exact hne ⟨a * b, by nlinarith⟩\n  · have hm1 : m = 1 := by\n      have := hm.pos\n      omega\n    subst hm1\n    have hS : ∑ d ∈ (1 : ℕ).divisors.filter (fun d => d.Coprime (1 / d)), d = 1 := by\n      first\n        | decide\n        | (rw [Nat.divisors_one, Finset.filter_singleton]; simp)\n        | simp [Finset.filter_singleton]\n    rw [hS] at h30\n    exact OSO.L16 p k hp hk (by linarith)",
+ "open": [
+  "Erdos1052"
+ ],
+ "note": "Claude sonnet through Claude Code"
+}
