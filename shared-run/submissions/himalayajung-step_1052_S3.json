@@ -1,0 +1,9 @@
+{
+ "kind": "lemma",
+ "statement": "(p k : ℕ) (hp : p.Prime) (hk : 0 < k) : ∑ d ∈ (p ^ k).divisors.filter (fun d => d.Coprime (p ^ k / d)), d = 1 + p ^ k",
+ "proof": ":= by\n  have h1 : (p ^ k).divisors.filter (fun d => d.Coprime (p ^ k / d)) = {1, p ^ k} := by\n    ext d\n    simp only [Finset.mem_filter, Nat.mem_divisors, Finset.mem_insert, Finset.mem_singleton]\n    constructor\n    · rintro ⟨⟨hd, hne⟩, hc⟩\n      obtain ⟨j, hj, rfl⟩ := (Nat.dvd_prime_pow hp).1 hd\n      by_cases hj0 : j = 0\n      · left; simp [hj0]\n      · right\n        by_cases hjk : j = k\n        · rw [hjk]\n        · exfalso\n          have hjlt : j < k := lt_of_le_of_ne hj hjk\n          have hdiv : p ^ k / p ^ j = p ^ (k - j) := Nat.pow_div hj hp.pos\n          rw [hdiv] at hc\n          have hp1 : p ∣ p ^ j := dvd_pow_self p hj0\n          have hp2 : p ∣ p ^ (k - j) := dvd_pow_self p (by omega)\n          have h3 := Nat.dvd_gcd hp1 hp2\n          rw [Nat.Coprime.gcd_eq_one hc] at h3\n          exact hp.one_lt.ne' (Nat.dvd_one.1 h3)\n    · rintro (rfl | rfl)\n      · exact ⟨⟨one_dvd _, (pow_pos hp.pos k).ne'⟩, Nat.coprime_one_left _⟩\n      · refine ⟨⟨dvd_rfl, (pow_pos hp.pos k).ne'⟩, ?_⟩\n        rw [Nat.div_self (pow_pos hp.pos k)]\n        exact Nat.coprime_one_right _\n  have h2 : 1 < p ^ k := Nat.one_lt_pow hk.ne' hp.one_lt\n  rw [h1, Finset.sum_pair h2.ne]",
+ "open": [
+  "Erdos1052"
+ ],
+ "note": "step_1052_S3; Claude sonnet through Claude Code"
+}
