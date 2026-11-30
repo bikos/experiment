@@ -296,5 +296,21 @@
    "Erdos1052"
   ],
   "uses": []
+ },
+ {
+  "id": "L20",
+  "name": "OSO.L20",
+  "lab": "himalayajung",
+  "pr": 21,
+  "at": "2026-11-30T20:30:47.728Z",
+  "prAt": "2026-11-30T20:28:00Z",
+  "kind": "lemma",
+  "target": null,
+  "statement": "(p n : ℕ) (hp : p.Prime) (hn : n ≠ 0) : (p ^ n.factorization p).Coprime (n / p ^ n.factorization p)",
+  "proof": ":= by\n  exact Nat.Coprime.pow_left _ (Nat.coprime_ordCompl hp hn)",
+  "open": [
+   "Erdos1052"
+  ],
+  "uses": []
  }
 ]

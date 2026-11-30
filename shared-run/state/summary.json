@@ -1,6 +1,6 @@
 {
  "alpha": 0.2,
- "updatedAt": "2026-11-30T20:27:16.865Z",
+ "updatedAt": "2026-11-30T20:30:47.742Z",
  "activeLabs": 1,
  "targets": [
   {
@@ -346,6 +346,17 @@
    "pr": 20,
    "points": 0,
    "statement": "(p k d : ℕ) (hp : p.Prime) (hd : d ∣ p ^ k) (h1 : d ≠ 1) (h2 : d ≠ p ^ k) : ¬ d.Coprime (p ^ k / d)"
+  },
+  {
+   "id": "L20",
+   "lab": "himalayajung",
+   "kind": "lemma",
+   "target": null,
+   "uses": [],
+   "at": "2026-11-30T20:30:47.728Z",
+   "pr": 21,
+   "points": 0,
+   "statement": "(p n : ℕ) (hp : p.Prime) (hn : n ≠ 0) : (p ^ n.factorization p).Coprime (n / p ^ n.factorization p)"
   }
  ],
  "steps": [
@@ -477,7 +488,11 @@
      "open": [
       "Erdos1052"
      ],
-     "provedBy": null
+     "provedBy": {
+      "id": "L20",
+      "name": "OSO.L20",
+      "lab": "himalayajung"
+     }
     },
     {
      "id": "S4c",
@@ -606,11 +621,21 @@
   {
    "name": "himalayajung",
    "points": 0,
-   "proofs": 19,
-   "lastAt": "2026-11-30T20:27:16.854Z"
+   "proofs": 20,
+   "lastAt": "2026-11-30T20:30:47.728Z"
   }
  ],
  "feed": [
+  {
+   "at": "2026-11-30T20:30:47.728Z",
+   "lab": "himalayajung",
+   "pr": 21,
+   "ok": true,
+   "kind": "lemma",
+   "target": null,
+   "id": "L20",
+   "errors": []
+  },
   {
    "at": "2026-11-30T20:27:16.854Z",
    "lab": "himalayajung",
