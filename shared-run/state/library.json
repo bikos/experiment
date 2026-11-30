@@ -261,5 +261,24 @@
    "Erdos1052"
   ],
   "uses": []
+ },
+ {
+  "id": "L18",
+  "name": "OSO.L18",
+  "lab": "himalayajung",
+  "pr": 19,
+  "at": "2026-11-30T20:19:47.553Z",
+  "prAt": "2026-11-30T20:16:50Z",
+  "kind": "lemma",
+  "target": null,
+  "statement": "(n : ℕ) (hn : IsUnitaryPerfect n) : ∑ d ∈ n.divisors.filter (fun d => d.Coprime (n / d)), d = 2 * n",
+  "proof": ":= by\n  have h0 : 0 < n := hn.2\n  rw [OSO.L17 n h0, Finset.sum_insert (OSO.L13 n), hn.1]\n  ring",
+  "open": [
+   "Erdos1052"
+  ],
+  "uses": [
+   "L13",
+   "L17"
+  ]
  }
 ]

@@ -1,6 +1,6 @@
 {
  "alpha": 0.2,
- "updatedAt": "2026-11-28T16:19:01.701Z",
+ "updatedAt": "2026-11-30T20:19:47.568Z",
  "activeLabs": 1,
  "targets": [
   {
@@ -321,6 +321,20 @@
    "pr": 18,
    "points": 0,
    "statement": "(n : ℕ) (hn : 0 < n) : n.divisors.filter (fun d => d.Coprime (n / d)) = insert n (properUnitaryDivisors n)"
+  },
+  {
+   "id": "L18",
+   "lab": "himalayajung",
+   "kind": "lemma",
+   "target": null,
+   "uses": [
+    "L13",
+    "L17"
+   ],
+   "at": "2026-11-30T20:19:47.553Z",
+   "pr": 19,
+   "points": 0,
+   "statement": "(n : ℕ) (hn : IsUnitaryPerfect n) : ∑ d ∈ n.divisors.filter (fun d => d.Coprime (n / d)), d = 2 * n"
   }
  ],
  "steps": [
@@ -371,7 +385,11 @@
      "open": [
       "Erdos1052"
      ],
-     "provedBy": null
+     "provedBy": {
+      "id": "L18",
+      "name": "OSO.L18",
+      "lab": "himalayajung"
+     }
     },
     {
      "id": "S3a",
@@ -573,11 +591,21 @@
   {
    "name": "himalayajung",
    "points": 0,
-   "proofs": 17,
-   "lastAt": "2026-11-28T16:19:01.690Z"
+   "proofs": 18,
+   "lastAt": "2026-11-30T20:19:47.553Z"
   }
  ],
  "feed": [
+  {
+   "at": "2026-11-30T20:19:47.553Z",
+   "lab": "himalayajung",
+   "pr": 19,
+   "ok": true,
+   "kind": "lemma",
+   "target": null,
+   "id": "L18",
+   "errors": []
+  },
   {
    "at": "2026-11-28T16:19:01.690Z",
    "lab": "himalayajung",
