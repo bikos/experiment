@@ -151,6 +151,9 @@ if (cmd === 'community') {
     ...(Number.isInteger(Number(pick('library-search', '60'))) && Number(pick('library-search', '60')) >= 0 ? [] : [`library-search must be a whole number (got ${pick('library-search', '60')})`]),
     ...(Number.isInteger(Number(pick('show-failures', '0'))) && Number(pick('show-failures', '0')) >= 0 ? [] : [`show-failures must be a whole number (got ${pick('show-failures', '0')})`]),
     ...[['repeats', '1'], ['from-rep', '1'], ['k', '2']].filter(([n, d]) => !(Number.isInteger(Number(pick(n, d))) && Number(pick(n, d)) >= 1)).map(([n, d]) => `${n} must be a whole number, at least 1 (got ${pick(n, d)})`),
+    // --continue cannot carry money-follows-earnings state: refused here, before any setup spends (a mixed run would
+    // continue its other setups and then stop at the first one with follow).
+    ...(() => { try { return pick('continue', '') && rules.some((r) => (societies.length ? societyOptions(r, { ...base, rules: 'oso' }) : base).follow !== undefined) ? ['--continue does not carry money-follows-earnings state yet: leave out the setups with follow'] : []; } catch { return []; } })(),
     ...(() => { try { return [...new Set(rules.flatMap((r) => checkOptions(societies.length ? societyOptions(r, { ...base, rules: 'oso' }) : { ...base, rules: r })))]; } catch (e) { return [(e as Error).message]; } })(),
   ];
   if (bad.length) { console.error(`Not started:\n- ${bad.join('\n- ')}`); process.exit(1); }
