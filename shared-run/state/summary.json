@@ -1,6 +1,6 @@
 {
  "alpha": 0.2,
- "updatedAt": "2026-11-30T22:09:48.760Z",
+ "updatedAt": "2026-11-30T22:24:42.481Z",
  "activeLabs": 1,
  "targets": [
   {
@@ -91,7 +91,7 @@
    "bounty": 100,
    "plain": "All unitary perfect numbers are even. Formal proof linked here provided by AlphaProof.",
    "statement": "(n : ℕ) (hn : IsUnitaryPerfect n) : Even n",
-   "solvedBy": null
+   "solvedBy": "himalayajung"
   },
   {
    "id": "1052.isUnitaryPerfect_146361946186458562560000",
@@ -187,7 +187,7 @@
    "uses": [],
    "at": "2026-11-24T00:05:45.488Z",
    "pr": 6,
-   "points": 0,
+   "points": 11.4,
    "statement": "(n : ℕ) (hn : IsUnitaryPerfect n) : 1 < n"
   },
   {
@@ -275,7 +275,7 @@
    "uses": [],
    "at": "2026-11-27T03:00:02.969Z",
    "pr": 14,
-   "points": 0,
+   "points": 4.6,
    "statement": "(n : ℕ) : n ∉ properUnitaryDivisors n"
   },
   {
@@ -308,7 +308,7 @@
    "uses": [],
    "at": "2026-11-28T02:09:08.864Z",
    "pr": 17,
-   "points": 0,
+   "points": 11.4,
    "statement": "(p k : ℕ) (hp : p.Prime) (hk : 0 < k) : (1 : ℕ) ≠ p ^ k"
   },
   {
@@ -319,7 +319,7 @@
    "uses": [],
    "at": "2026-11-28T16:19:01.690Z",
    "pr": 18,
-   "points": 0,
+   "points": 4.6,
    "statement": "(n : ℕ) (hn : 0 < n) : n.divisors.filter (fun d => d.Coprime (n / d)) = insert n (properUnitaryDivisors n)"
   },
   {
@@ -333,7 +333,7 @@
    ],
    "at": "2026-11-30T20:19:47.553Z",
    "pr": 19,
-   "points": 0,
+   "points": 2.3,
    "statement": "(n : ℕ) (hn : IsUnitaryPerfect n) : ∑ d ∈ n.divisors.filter (fun d => d.Coprime (n / d)), d = 2 * n"
   },
   {
@@ -432,7 +432,7 @@
    "uses": [],
    "at": "2026-11-30T21:07:01.608Z",
    "pr": 28,
-   "points": 0,
+   "points": 11.4,
    "statement": "(n : ℕ) (hn : 1 < n) : ∃ p k m : ℕ, p.Prime ∧ 0 < k ∧ (p ^ k).Coprime m ∧ n = p ^ k * m"
   },
   {
@@ -454,7 +454,7 @@
    "uses": [],
    "at": "2026-11-30T21:28:41.199Z",
    "pr": 31,
-   "points": 0,
+   "points": 11.4,
    "statement": "(p k : ℕ) (hp : p.Prime) (hk : 0 < k) : ∑ d ∈ (p ^ k).divisors.filter (fun d => d.Coprime (p ^ k / d)), d = 1 + p ^ k"
   },
   {
@@ -465,7 +465,7 @@
    "uses": [],
    "at": "2026-11-30T21:41:35.670Z",
    "pr": 32,
-   "points": 0,
+   "points": 11.4,
    "statement": "(a b : ℕ) (h : a.Coprime b) : ∑ d ∈ (a * b).divisors.filter (fun d => d.Coprime (a * b / d)), d = (∑ d ∈ a.divisors.filter (fun d => d.Coprime (a / d)), d) * (∑ d ∈ b.divisors.filter (fun d => d.Coprime (b / d)), d)"
   },
   {
@@ -476,8 +476,27 @@
    "uses": [],
    "at": "2026-11-30T21:57:43.941Z",
    "pr": 34,
-   "points": 0,
+   "points": 11.4,
    "statement": "(m : ℕ) (hm : Odd m) (h1 : 1 < m) : Even (∑ d ∈ m.divisors.filter (fun d => d.Coprime (m / d)), d)"
+  },
+  {
+   "id": "L32",
+   "lab": "himalayajung",
+   "kind": "target",
+   "target": "1052.even_of_isUnitaryPerfect",
+   "uses": [
+    "L5",
+    "L16",
+    "L18",
+    "L27",
+    "L29",
+    "L30",
+    "L31"
+   ],
+   "at": "2026-11-30T22:24:42.470Z",
+   "pr": 36,
+   "points": 20,
+   "statement": ": type_of% @Erdos1052.even_of_isUnitaryPerfect"
   }
  ],
  "steps": [
@@ -785,12 +804,22 @@
  "labs": [
   {
    "name": "himalayajung",
-   "points": 0,
-   "proofs": 31,
-   "lastAt": "2026-11-30T22:09:48.750Z"
+   "points": 100,
+   "proofs": 32,
+   "lastAt": "2026-11-30T22:24:42.470Z"
   }
  ],
  "feed": [
+  {
+   "at": "2026-11-30T22:24:42.470Z",
+   "lab": "himalayajung",
+   "pr": 36,
+   "ok": true,
+   "kind": "target",
+   "target": "1052.even_of_isUnitaryPerfect",
+   "id": "L32",
+   "errors": []
+  },
   {
    "at": "2026-11-30T22:09:48.750Z",
    "lab": "himalayajung",
