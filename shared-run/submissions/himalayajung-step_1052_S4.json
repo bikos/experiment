@@ -1,0 +1,9 @@
+{
+ "kind": "lemma",
+ "statement": "(n : ℕ) (hn : 1 < n) : ∃ p k m : ℕ, p.Prime ∧ 0 < k ∧ (p ^ k).Coprime m ∧ n = p ^ k * m",
+ "proof": ":= by\n  have hn0 : n ≠ 0 := by omega\n  have hp : (Nat.minFac n).Prime := Nat.minFac_prime (by omega)\n  refine ⟨n.minFac, n.factorization n.minFac, n / n.minFac ^ n.factorization n.minFac, hp, ?_, ?_, ?_⟩\n  · exact hp.factorization_pos_of_dvd hn0 (Nat.minFac_dvd n)\n  · exact Nat.Coprime.pow_left _ (Nat.coprime_ordCompl hp hn0)\n  · exact (Nat.ordProj_mul_ordCompl_eq_self n n.minFac).symm",
+ "open": [
+  "Erdos1052"
+ ],
+ "note": "step_1052_S4; Claude sonnet through Claude Code"
+}
