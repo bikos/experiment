@@ -1,10 +1,10 @@
 # AI agents on the Lean problems: results so far
 
-Last updated: 2026-11-25. Every result here has its own page under `results/` (the links), with its design, caveats and logs. This page only gathers them. Setup names are short labels for their [OSO parameters](lean-experiment.md#the-setups): when results go public, α, the flat mint m, the knowledge reward m_bit, and f.
+Last updated: 2026-11-29. Every result here has its own page under `results/` (the links), with its design, caveats and logs. This page only gathers them. Setup names are short labels for their [OSO parameters](lean-experiment.md#the-setups): when results go public, α, the flat mint m, the knowledge reward m_bit, and f.
 
 ## TL;DR
 
-Checked after every run; last checked 2026-11-27, after E1 (4k), the Fermat runs (4l, 4m), the QR test run (4n), the replay test of the prompt fix (4o), the first QR comparison (4p) and labs choose on QR (4q).
+Checked after every run; last checked 2026-11-29, after E1 (4k), the Fermat runs (4l, 4m), the QR test run (4n), the replay test of the prompt fix (4o), the first QR comparison (4p), labs choose on QR (4q) and the stopped fair QR run qr-4 (4v).
 
 - **Lemmas help weak models.** DeepSeek proves 4 of 16 targets alone, 12 of 16 with the lemmas they need.
 - **Sharing lets labs build on each other** (Spend all: 2.2 results a run in the shared library, 0.4 under traditional), but it has not raised targets proved. A plain shared library gets this too, so it is not unique to OSO. **Repeated work is not a general result:** traditional labs proved the same lemma about 20 times a run in the small cheap race (5 runs), but only 0.4 times in Spend all (20 runs per setup; shared library 0.2).
@@ -27,9 +27,10 @@ Checked after every run; last checked 2026-11-27, after E1 (4k), the Fermat runs
 - **Deep set: a community of cheap models proved Fermat's little theorem from scratch** (one run, OSO α 0.2, section 4j): 11 levels deep, from their own numbers, in round 61 for $2.53. The proof rests on 53 results from all 4 labs; one step took 57 failed tries before a lab broke it. One run with no comparison: it shows the depth is reachable, not that OSO's rules helped.
 - **Deep set, traditional (one run, section 4l): Fermat not proved in 100 rounds** ($4.65 spent, 34 of 95 hidden steps; labs worked alone and proved 22 lemmas twice). At $2 a run it had reached 27 steps against the OSO run's 52. One run a side, different days: direction as predicted, size not estimated.
 - **Deep set, three setups side by side (one run each, section 4m): Fermat not proved in any.** Hidden steps by $2 a run: traditional 34, shared library 51, OSO α 0.2 38. OSO's labs reached the last hard step first (round 28) and then lost 46% of their money to replies cut off on it. Across the Fermat runs, sharing at once beat traditional in all four pairs; flow-back over plain sharing is open.
+- **QR with fair prompts and free searches, qr-4 (one run each, section 4v): stopped at about three quarters of the money, not a test of OSO.** No lab proved the one target and the knowledge reward was off, so nothing was ever earned and OSO α 0.2 was the shared library to its labs. Hidden steps one lemma gives, at the same $2.80 of work a run: traditional 59, shared library 54, OSO α 0.2 52, of 206. Traditional's 59 is what its four labs reached between them; one of its labs holds 37 to 46. Gaps of a few steps in one run each are not a result. In every setup about 44 steps had everything under them proved and were still not done, so the earlier reading that the setups stall at level 10 was wrong: level is not difficulty. Next: the QR set with milestones posted as targets, so bounties are paid within a run's money.
 - **QR carried on to 600 rounds (section 4s): not a fair comparison, stopped.** Shared and OSO labs read the whole library every turn and paid about twice as much a turn; traditional reached the most hidden steps (96 against 81 and 78) with much repeated work. Replaced by qr-2 with the same prompt size in every setup; library search halves the cost of a turn (4r).
 - **QR, labs choose what to publish (one run each, section 4q): labs share almost everything either way.** Published at once: 96% at α 1, 100% at α 0.2, with nothing rewarding it. Flow-back has little to change when sharing is already the default. Hidden steps by $2 a run: 78 and 76.
-- **QR, three setups side by side (one run each, section 4p): no setup got past level 10 of 17.** Hidden steps reached of 206: traditional 56, shared library 69, OSO α 0.2 70. Lead, not a result: sharing got further than working alone (+13 and +14); flow-back added nothing beyond sharing (+1). All stalled on the basics before Wilson's theorem and Gauss's lemma. With the small-lemma prompt, each run spent only $1.02 to $1.24 of $8 before the 100 rounds ran out, so counts are at 100 rounds, not equal money. One run each: no ranges.
+- **QR, three setups side by side (one run each, section 4p): the deepest step reached was at level 10 of 17 in every setup.** Hidden steps reached of 206: traditional 56, shared library 69, OSO α 0.2 70. Lead, not a result: sharing got further than working alone (+13 and +14); flow-back added nothing beyond sharing (+1). None reached Wilson's theorem or Gauss's lemma. Level 10 is not a wall: in the later run qr-4 (4v) about 44 steps at lower levels were ready and not done in every setup. With the small-lemma prompt, each run spent only $1.02 to $1.24 of $8 before the 100 rounds ran out, so counts are at 100 rounds, not equal money. One run each: no ranges.
 - **Asking for one small lemma a turn cuts wasted money (replay test, section 4o).** Retaking 90 turns of the Fermat OSO run per prompt: lemmas accepted per turn 0.11 with the prompt as run, 0.31 asking for one small lemma (+0.20, range +0.08 to +0.32), 0.36 also showing recent failures (+0.24, range +0.13 to +0.36). Replies cut off before an answer fell from 70% of model replies to 40% and 14%. Lemmas per dollar: 7, 26, 49. One run's moments only; accepted lemmas, not hidden steps.
 - **QR set ready (test run, not a result, section 4n).** A new problem: quadratic reciprocity from scratch, 206 hidden steps, 17 levels deep (Fermat: 95, 11). One cheap OSO α 0.2 run (20 rounds, $0.18) reached 34 hidden steps, the deepest at level 10. Everything worked: checker, step map, live snapshot.
 - **Bigger problem set (27 targets), model check:** 4 cheap models, each target alone and with its lemmas, 2 attempts each ($3.34). Targets that needed their lemmas (0 of 2 alone, at least 1 of 2 with them): DeepSeek V4.1 Flash 10, GLM-5.3 Flash 8, Qwen 3.7 Flash 16 (but it proved only 27 of 54 even with lemmas), Claude Haiku 5.5 1 (it proved 50 of 54 alone: too strong for this set). Results: `results/pilot/big-panel-*`.
@@ -525,6 +526,28 @@ Why: on QR, shared and OSO labs read the whole library every turn (about 800 lem
 
 - **Hidden steps by then:** traditional 58, shared library 54, OSO α 0.2 48. 30 of traditional's steps were reached by two or more of its labs (shared 5, OSO 11).
 - **What changed after it:** free coordination (`--free-coordination`, on by default). Searches and the reply after a duplicate are paid by us, not the lab, and recorded apart (coordCost). A lab's money buys only its own tries and its fixes after Lean's errors, the same in every setup. The Live page then shows work spent on the money axis and what coordination cost each setup.
+
+## 4v. QR set: qr-4, fair prompts and free searches (one run each, stopped 2026-11-29)
+
+**Disclaimer: stopped by hand, and not a test of OSO.** The only reward on was the bounty for the one target (Q1); the knowledge reward was off. No lab proved Q1, so no lab earned anything and nothing flowed back: to its labs, OSO α 0.2 was the shared library. The runs were stopped on 2026-11-29 at about three quarters of the money, at the same time of day and so at different rounds: traditional 408, shared library 324, OSO 390.
+
+- **Setup:** traditional, shared library and OSO (public at once, α 0.2, m 0, m_bit 0, f 0); 4 DeepSeek V4.1 Flash labs, $1 each, up to 600 rounds, Baidu; every setup saw 60 lemmas and searched the rest; a search reply was paid by us (coordination), every reply that tried a proof by the lab (work).
+- **Work spent when stopped:** traditional $2.83, shared $3.07, OSO $3.22. The counts below are at $2.80 of work a run, the same in each.
+- **Hidden steps one lemma gives (of 206):**
+
+| work spent a run | traditional (four labs between them) | shared library | OSO α 0.2 |
+| --- | --- | --- | --- |
+| $1.00 | 55 | 46 | 43 |
+| $2.00 | 58 | 51 | 47 |
+| $2.80 | 59 | 54 | 52 |
+
+- **What one lab can use:** a shared or OSO lab can cite every step its setup reached (54, 52). A traditional lab can cite only its own: 38, 37, 38 and 46 (mean 40). 46 of traditional's 59 steps were reached by two or more of its labs (shared 23, OSO 14).
+- **Steps from several lemmas together** (counted apart, at the stop): traditional 10, shared 9, OSO 15. This count is rough: only lemmas close together in the library are tried together, which misses more in a pooled library.
+- **Not a wall at level 10:** the deepest step reached was at level 10 of 17 in all three, but 44, 44 and 43 steps had everything under them proved and were not done. Level is not difficulty; the earlier reading that the setups stall at level 10 was wrong.
+- **Turns and cost:** a turn of work cost $0.0017 (traditional), $0.0024 (shared), $0.0021 (OSO). Lemmas accepted by $2.80: 1,127, 655, 732 (traditional's include the same lemma from several labs). Coordination on top of work: $1.50, $2.03, $1.70 (53%, 66%, 53%), because the whole search reply was free, thinking included.
+- **Reading:** on the union count traditional was ahead at every point, by 5 to 12 steps; against what one traditional lab holds, sharing was ahead by 6 to 17. One run each, a measure not fixed in advance, and no reward acting: neither is a result.
+- **Limits:** the Mac slept about 11 hours on the night of 2026-11-28, the same for all three. The step matcher changed during the run; the counts here are from one re-match of the finished logs with the final code.
+- **What changed after it:** only the search line of a search reply is free (`--free-search-tokens 100`); thinking in it is the lab's. The QR set with milestones (`--problems qrm`) posts steps of the proof as targets, so bounties are paid within a run's money. First test: `test-qrm-earnings`.
 
 ## 5. Is the test setup sound? (harness checks)
 
