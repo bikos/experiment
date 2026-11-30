@@ -1,6 +1,6 @@
 {
  "alpha": 0.2,
- "updatedAt": "2026-11-30T21:49:10.552Z",
+ "updatedAt": "2026-11-30T21:57:43.953Z",
  "activeLabs": 1,
  "targets": [
   {
@@ -467,6 +467,17 @@
    "pr": 32,
    "points": 0,
    "statement": "(a b : ℕ) (h : a.Coprime b) : ∑ d ∈ (a * b).divisors.filter (fun d => d.Coprime (a * b / d)), d = (∑ d ∈ a.divisors.filter (fun d => d.Coprime (a / d)), d) * (∑ d ∈ b.divisors.filter (fun d => d.Coprime (b / d)), d)"
+  },
+  {
+   "id": "L31",
+   "lab": "himalayajung",
+   "kind": "lemma",
+   "target": null,
+   "uses": [],
+   "at": "2026-11-30T21:57:43.941Z",
+   "pr": 34,
+   "points": 0,
+   "statement": "(m : ℕ) (hm : Odd m) (h1 : 1 < m) : Even (∑ d ∈ m.divisors.filter (fun d => d.Coprime (m / d)), d)"
   }
  ],
  "steps": [
@@ -762,7 +773,11 @@
      "open": [
       "Erdos1052"
      ],
-     "provedBy": null
+     "provedBy": {
+      "id": "L31",
+      "name": "OSO.L31",
+      "lab": "himalayajung"
+     }
     }
    ]
   }
@@ -771,11 +786,21 @@
   {
    "name": "himalayajung",
    "points": 0,
-   "proofs": 30,
-   "lastAt": "2026-11-30T21:49:10.543Z"
+   "proofs": 31,
+   "lastAt": "2026-11-30T21:57:43.941Z"
   }
  ],
  "feed": [
+  {
+   "at": "2026-11-30T21:57:43.941Z",
+   "lab": "himalayajung",
+   "pr": 34,
+   "ok": true,
+   "kind": "lemma",
+   "target": null,
+   "id": "L31",
+   "errors": []
+  },
   {
    "at": "2026-11-30T21:49:10.543Z",
    "lab": "himalayajung",
