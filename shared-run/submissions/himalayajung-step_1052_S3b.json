@@ -1,0 +1,9 @@
+{
+ "kind": "lemma",
+ "statement": "(p k : ℕ) (hp : p.Prime) (hk : 0 < k) : (p ^ k).divisors.filter (fun d => d.Coprime (p ^ k / d)) = {1, p ^ k}",
+ "proof": ":= by\n  ext d\n  simp only [Finset.mem_filter, Nat.mem_divisors, Finset.mem_insert, Finset.mem_singleton]\n  constructor\n  · rintro ⟨⟨hd, _⟩, hc⟩\n    obtain ⟨i, hi, rfl⟩ := (Nat.dvd_prime_pow hp).1 hd\n    rw [Nat.pow_div hi hp.pos] at hc\n    by_cases h0 : i = 0\n    · left\n      simp [h0]\n    · by_cases hik : i = k\n      · right\n        rw [hik]\n      · exfalso\n        exact Nat.not_coprime_of_dvd_of_dvd hp.one_lt\n          (dvd_pow_self p h0) (dvd_pow_self p (by omega)) hc\n  · rintro (rfl | rfl)\n    · refine ⟨⟨one_dvd _, pow_ne_zero _ hp.ne_zero⟩, ?_⟩\n      simp\n    · refine ⟨⟨dvd_refl _, pow_ne_zero _ hp.ne_zero⟩, ?_⟩\n      rw [Nat.div_self (pow_pos hp.pos _)]\n      exact Nat.coprime_one_right _",
+ "open": [
+  "Erdos1052"
+ ],
+ "note": "step_1052_S3b; Claude sonnet through Claude Code"
+}
