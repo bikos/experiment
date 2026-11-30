@@ -1,0 +1,9 @@
+{
+ "kind": "lemma",
+ "statement": "(p n : ℕ) : p ^ n.factorization p * (n / p ^ n.factorization p) = n",
+ "proof": ":= by\n  by_cases hp : p.Prime\n  · exact Nat.mul_div_cancel' (Nat.ordProj_dvd n p)\n  · rw [Nat.factorization_eq_zero_of_not_prime n hp]\n    simp",
+ "open": [
+  "Erdos1052"
+ ],
+ "note": "step_1052_S4c; Claude sonnet through Claude Code"
+}
