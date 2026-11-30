@@ -1,0 +1,9 @@
+{
+ "kind": "lemma",
+ "statement": "(m : ℕ) (hm : Odd m) (h1 : 1 < m) : Even (∑ d ∈ m.divisors.filter (fun d => d.Coprime (m / d)), d)",
+ "proof": ":= by\n  have hodd : ∀ x : ℕ, Odd x → (x : ZMod 2) = 1 := by\n    intro x hx\n    obtain ⟨k, hk⟩ := hx\n    subst hk\n    push_cast\n    have h2 : (2 : ZMod 2) = 0 := by decide\n    rw [h2]\n    simp\n  have key : (∑ d ∈ m.divisors.filter (fun d => d.Coprime (m / d)), (d : ZMod 2)) = 0 := by\n    refine Finset.sum_involution (fun d _ => m / d) ?_ ?_ ?_ ?_\n    · intro a ha\n      simp only [Finset.mem_filter, Nat.mem_divisors] at ha\n      obtain ⟨⟨hdvd, _⟩, _⟩ := ha\n      have hmul : a * (m / a) = m := Nat.mul_div_cancel' hdvd\n      have h : Odd (a * (m / a)) := by rw [hmul]; exact hm\n      have hao : Odd a := (Nat.odd_mul.mp h).1\n      have hbo : Odd (m / a) := (Nat.odd_mul.mp h).2\n      show (a : ZMod 2) + ((m / a : ℕ) : ZMod 2) = 0\n      rw [hodd a hao, hodd (m / a) hbo]\n      decide\n    · intro a ha _ heq\n      simp only [Finset.mem_filter, Nat.mem_divisors] at ha\n      obtain ⟨⟨hdvd, _⟩, hcop⟩ := ha\n      have hmul : a * (m / a) = m := Nat.mul_div_cancel' hdvd\n      have heq' : m / a = a := heq\n      rw [heq'] at hcop\n      have ha1 : a = 1 := (Nat.coprime_self a).mp hcop\n      have h2 : m = 1 := by rw [← hmul, heq', ha1]\n      omega\n    · intro a ha\n      simp only [Finset.mem_filter, Nat.mem_divisors] at ha ⊢\n      obtain ⟨⟨hdvd, hm0⟩, hcop⟩ := ha\n      refine ⟨⟨Nat.div_dvd_of_dvd hdvd, hm0⟩, ?_⟩\n      rw [Nat.div_div_self hdvd hm0]\n      exact hcop.symm\n    · intro a ha\n      simp only [Finset.mem_filter, Nat.mem_divisors] at ha\n      exact Nat.div_div_self ha.1.1 ha.1.2\n  have hcast : ((∑ d ∈ m.divisors.filter (fun d => d.Coprime (m / d)), d : ℕ) : ZMod 2) = 0 := by\n    push_cast\n    exact key\n  exact (ZMod.natCast_eq_zero_iff_even).mp hcast",
+ "open": [
+  "Erdos1052"
+ ],
+ "note": "step_1052_S5; Claude sonnet through Claude Code"
+}
