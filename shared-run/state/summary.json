@@ -1,6 +1,6 @@
 {
  "alpha": 0.2,
- "updatedAt": "2026-11-30T20:52:06.258Z",
+ "updatedAt": "2026-11-30T21:02:30.948Z",
  "activeLabs": 1,
  "targets": [
   {
@@ -412,6 +412,17 @@
    "pr": 26,
    "points": 0,
    "statement": "(a b : ℕ) (h : a.Coprime b) : Set.InjOn (fun x : ℕ × ℕ => x.1 * x.2) ↑(a.divisors ×ˢ b.divisors)"
+  },
+  {
+   "id": "L26",
+   "lab": "himalayajung",
+   "kind": "lemma",
+   "target": null,
+   "uses": [],
+   "at": "2026-11-30T21:02:30.938Z",
+   "pr": 27,
+   "points": 0,
+   "statement": "(p k : ℕ) (hp : p.Prime) (hk : 0 < k) : (p ^ k).divisors.filter (fun d => d.Coprime (p ^ k / d)) = {1, p ^ k}"
   }
  ],
  "steps": [
@@ -492,7 +503,11 @@
      "open": [
       "Erdos1052"
      ],
-     "provedBy": null
+     "provedBy": {
+      "id": "L26",
+      "name": "OSO.L26",
+      "lab": "himalayajung"
+     }
     },
     {
      "id": "S3c",
@@ -696,11 +711,21 @@
   {
    "name": "himalayajung",
    "points": 0,
-   "proofs": 25,
-   "lastAt": "2026-11-30T20:52:06.243Z"
+   "proofs": 26,
+   "lastAt": "2026-11-30T21:02:30.938Z"
   }
  ],
  "feed": [
+  {
+   "at": "2026-11-30T21:02:30.938Z",
+   "lab": "himalayajung",
+   "pr": 27,
+   "ok": true,
+   "kind": "lemma",
+   "target": null,
+   "id": "L26",
+   "errors": []
+  },
   {
    "at": "2026-11-30T20:52:06.243Z",
    "lab": "himalayajung",
