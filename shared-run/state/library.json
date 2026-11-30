@@ -344,5 +344,21 @@
    "Erdos1052"
   ],
   "uses": []
+ },
+ {
+  "id": "L23",
+  "name": "OSO.L23",
+  "lab": "himalayajung",
+  "pr": 24,
+  "at": "2026-11-30T20:43:42.449Z",
+  "prAt": "2026-11-30T20:40:49Z",
+  "kind": "lemma",
+  "target": null,
+  "statement": "(a b d : ℕ) (h : a.Coprime b) (hd : d ∈ (a * b).divisors.filter (fun d => d.Coprime (a * b / d))) : Nat.gcd d a ∈ a.divisors.filter (fun d => d.Coprime (a / d)) ∧ Nat.gcd d b ∈ b.divisors.filter (fun d => d.Coprime (b / d))",
+  "proof": ":= by\n  have key : ∀ a b d : ℕ, a * b ≠ 0 → d ∣ a * b → d.Coprime (a * b / d) →\n      Nat.gcd d a ∈ a.divisors.filter (fun d => d.Coprime (a / d)) := by\n    intro a b d hab0 hdvd hcop\n    have ha : a ≠ 0 := left_ne_zero_of_mul hab0\n    have hd0 : d ≠ 0 := ne_zero_of_dvd_ne_zero hab0 hdvd\n    rw [Finset.mem_filter, Nat.mem_divisors]\n    refine ⟨⟨Nat.gcd_dvd_right _ _, ha⟩, ?_⟩\n    have hg : 0 < Nat.gcd d a := Nat.gcd_pos_of_pos_right _ (Nat.pos_of_ne_zero ha)\n    have h1 : Nat.gcd d a ∣ d := Nat.gcd_dvd_left d a\n    have h2 : Nat.gcd d a ∣ a := Nat.gcd_dvd_right d a\n    have hco := Nat.coprime_div_gcd_div_gcd hg\n    generalize Nat.gcd d a = g at *\n    obtain ⟨d', hd'⟩ := h1\n    obtain ⟨a', ha'⟩ := h2\n    have e1 : d / g = d' := Nat.div_eq_of_eq_mul_right hg hd'\n    have e2 : a / g = a' := Nat.div_eq_of_eq_mul_right hg ha'\n    rw [e1, e2] at hco\n    rw [e2]\n    subst hd'\n    subst ha'\n    have hd'pos : 0 < d' := by\n      rcases Nat.eq_zero_or_pos d' with h0 | h0\n      · exact absurd (by rw [h0]; simp) hd0\n      · exact h0\n    have hdb : d' ∣ b := by\n      have : g * d' ∣ g * (a' * b) := by rwa [← mul_assoc]\n      have h3 : d' ∣ a' * b := Nat.dvd_of_mul_dvd_mul_left hg this\n      exact hco.dvd_of_dvd_mul_left h3\n    obtain ⟨c, hc⟩ := hdb\n    subst hc\n    have hq : g * a' * (d' * c) / (g * d') = a' * c :=\n      Nat.div_eq_of_eq_mul_right (Nat.mul_pos hg hd'pos) (by ring)\n    rw [hq] at hcop\n    exact Nat.Coprime.coprime_dvd_right (dvd_mul_right a' c)\n      (Nat.Coprime.coprime_dvd_left (dvd_mul_right g d') hcop)\n  rw [Finset.mem_filter, Nat.mem_divisors] at hd\n  obtain ⟨⟨hdvd, hab0⟩, hcop⟩ := hd\n  refine ⟨key a b d hab0 hdvd hcop, ?_⟩\n  exact key b a d (by rwa [mul_comm]) (by rwa [mul_comm]) (by rwa [mul_comm])",
+  "open": [
+   "Erdos1052"
+  ],
+  "uses": []
  }
 ]
