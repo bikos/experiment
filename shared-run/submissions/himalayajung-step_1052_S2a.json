@@ -1,0 +1,9 @@
+{
+ "kind": "lemma",
+ "statement": "(a b d : ℕ) (h : a.Coprime b) (hd : d ∣ a * b) : d = Nat.gcd d a * Nat.gcd d b",
+ "proof": ":= by\n  rw [← Nat.Coprime.gcd_mul d h]\n  exact (Nat.gcd_eq_left hd).symm",
+ "open": [
+  "Erdos1052"
+ ],
+ "note": "step_1052_S2a; Claude sonnet through Claude Code"
+}
