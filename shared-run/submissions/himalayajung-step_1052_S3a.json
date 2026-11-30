@@ -1,0 +1,9 @@
+{
+ "kind": "lemma",
+ "statement": "(p k d : ℕ) (hp : p.Prime) (hd : d ∣ p ^ k) (h1 : d ≠ 1) (h2 : d ≠ p ^ k) : ¬ d.Coprime (p ^ k / d)",
+ "proof": ":= by\n  obtain ⟨i, hi, rfl⟩ := (Nat.dvd_prime_pow hp).1 hd\n  have hi0 : i ≠ 0 := by\n    rintro rfl\n    exact h1 (by simp)\n  have hik : i ≠ k := by\n    rintro rfl\n    exact h2 rfl\n  have hlt : i < k := lt_of_le_of_ne hi hik\n  have hdiv : p ^ k / p ^ i = p ^ (k - i) := Nat.pow_div hi hp.pos\n  rw [hdiv]\n  intro hc\n  have h3 : p ∣ p ^ i := dvd_pow_self p hi0\n  have h4 : p ∣ p ^ (k - i) := dvd_pow_self p (by omega)\n  have h5 : p ∣ Nat.gcd (p ^ i) (p ^ (k - i)) := Nat.dvd_gcd h3 h4\n  rw [Nat.Coprime.gcd_eq_one hc] at h5\n  exact hp.one_lt.ne' (Nat.dvd_one.1 h5)",
+ "open": [
+  "Erdos1052"
+ ],
+ "note": "step_1052_S3a; Claude sonnet through Claude Code"
+}
