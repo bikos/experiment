@@ -1,0 +1,9 @@
+{
+ "kind": "lemma",
+ "statement": "(a b : ℕ) (h : a.Coprime b) : Set.InjOn (fun x : ℕ × ℕ => x.1 * x.2) ↑(a.divisors ×ˢ b.divisors)",
+ "proof": ":= by\n  rintro ⟨x1, y1⟩ hx ⟨x2, y2⟩ hy hxy\n  simp only [Finset.mem_coe, Finset.mem_product, Nat.mem_divisors] at hx hy\n  simp only at hxy\n  obtain ⟨⟨hx1, ha⟩, ⟨hy1, hb⟩⟩ := hx\n  obtain ⟨⟨hx2, _⟩, ⟨hy2, _⟩⟩ := hy\n  have cop : ∀ {x y : ℕ}, x ∣ a → y ∣ b → x.Coprime y := fun hx hy =>\n    Nat.Coprime.coprime_dvd_left hx (Nat.Coprime.coprime_dvd_right hy h)\n  have h12 : x1 ∣ x2 := by\n    have : x1 ∣ x2 * y2 := by\n      rw [← hxy]; exact Dvd.intro _ rfl\n    exact (cop hx1 hy2).dvd_of_dvd_mul_right this\n  have h21 : x2 ∣ x1 := by\n    have : x2 ∣ x1 * y1 := by\n      rw [hxy]; exact Dvd.intro _ rfl\n    exact (cop hx2 hy1).dvd_of_dvd_mul_right this\n  have hx12 : x1 = x2 := Nat.dvd_antisymm h12 h21\n  subst hx12\n  have hpos : 0 < x1 := Nat.pos_of_dvd_of_pos hx1 (Nat.pos_of_ne_zero ha)\n  have hy12 : y1 = y2 := Nat.eq_of_mul_eq_mul_left hpos hxy\n  rw [hy12]",
+ "open": [
+  "Erdos1052"
+ ],
+ "note": "step_1052_S2c; Claude sonnet through Claude Code"
+}
