@@ -1,6 +1,6 @@
 {
  "alpha": 0.2,
- "updatedAt": "2026-11-30T20:43:42.462Z",
+ "updatedAt": "2026-11-30T20:47:37.768Z",
  "activeLabs": 1,
  "targets": [
   {
@@ -390,6 +390,17 @@
    "pr": 24,
    "points": 0,
    "statement": "(a b d : ℕ) (h : a.Coprime b) (hd : d ∈ (a * b).divisors.filter (fun d => d.Coprime (a * b / d))) : Nat.gcd d a ∈ a.divisors.filter (fun d => d.Coprime (a / d)) ∧ Nat.gcd d b ∈ b.divisors.filter (fun d => d.Coprime (b / d))"
+  },
+  {
+   "id": "L24",
+   "lab": "himalayajung",
+   "kind": "lemma",
+   "target": null,
+   "uses": [],
+   "at": "2026-11-30T20:47:37.761Z",
+   "pr": 25,
+   "points": 0,
+   "statement": "(a b x y : ℕ) (h : a.Coprime b) (hx : x ∈ a.divisors.filter (fun d => d.Coprime (a / d))) (hy : y ∈ b.divisors.filter (fun d => d.Coprime (b / d))) : x * y ∈ (a * b).divisors.filter (fun d => d.Coprime (a * b / d))"
   }
  ],
  "steps": [
@@ -606,7 +617,11 @@
      "open": [
       "Erdos1052"
      ],
-     "provedBy": null
+     "provedBy": {
+      "id": "L24",
+      "name": "OSO.L24",
+      "lab": "himalayajung"
+     }
     },
     {
      "id": "S2b",
@@ -666,11 +681,21 @@
   {
    "name": "himalayajung",
    "points": 0,
-   "proofs": 23,
-   "lastAt": "2026-11-30T20:43:42.449Z"
+   "proofs": 24,
+   "lastAt": "2026-11-30T20:47:37.761Z"
   }
  ],
  "feed": [
+  {
+   "at": "2026-11-30T20:47:37.761Z",
+   "lab": "himalayajung",
+   "pr": 25,
+   "ok": true,
+   "kind": "lemma",
+   "target": null,
+   "id": "L24",
+   "errors": []
+  },
   {
    "at": "2026-11-30T20:43:42.449Z",
    "lab": "himalayajung",
