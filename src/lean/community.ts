@@ -20,7 +20,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { join } from 'node:path';
 import { check, type CheckOptions } from './checker.ts';
 import { search } from './search.ts';
-import { definedNames, definitions, FREE, LEAN_DIR, loadTasks, parseReference, type Problems, type Task } from './tasks.ts';
+import { definedNames, definitions, FREE, LEAN_DIR, loadTasks, parseReference, PROBLEM_SETS, type Problems, type Task } from './tasks.ts';
 import { OPENROUTER_API, type Chat, type Usage } from './agent.ts';
 import { referenceCost } from './prices.ts';
 import { runManifest } from './manifest.ts';
@@ -177,7 +177,7 @@ export function checkOptions(o: CommunityOptions): string[] {
   oneOf('knowledge', o.knowledge, ['off', 'flat-mint', 'proof-size']);
   oneOf('effort', o.effort, ['low', 'medium', 'high']);
   oneOf('pricing', o.pricing, ['reference', 'charged']);
-  oneOf('problems', o.problems, ['main', 'hard', 'big', 'deep', 'qr', 'qrm']);
+  oneOf('problems', o.problems, [...PROBLEM_SETS]);
   oneOf('publishing', o.publishing, ['rules', 'choose']);
   oneOf('aim', o.aim, ['earn', 'prove']);
   if (o.aim === 'prove' && (o.follow !== undefined || o.publishing === 'choose' || o.conjectures?.length)) bad.push('aim prove hides rewards, so it cannot be combined with money following earnings, labs choosing, or conjecture bounties');

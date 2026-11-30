@@ -43,14 +43,18 @@ export const FREE = ['OSO.u_succ_succ', 'OSO.L_succ_succ', // L_succ_succ: bigge
 // The QR set (2026-11-25) builds on the same numbers, from zero to quadratic reciprocity, one posted target.
 // The QR set with milestones (2026-11-29, 'qrm') is the QR set with eight of its steps posted as targets too, so
 // bounties are paid within a run's money and the reward rules have something to act on (lean/milestones.py).
-export type Problems = 'main' | 'hard' | 'big' | 'deep' | 'qr' | 'qrm';
-export const isQr = (problems: Problems) => problems === 'qr' || problems === 'qrm';
+// The second set with milestones ('qrm2', 2026-11-29) posts ten: two easy ones and the proof's landmark theorems, from
+// Euclid's lemma to Gauss's lemma. In the first test of 'qrm' seven of its eight were proved by round 10 in every
+// setup, so they could not tell setups apart. 'qrm' stays as it was, for that test's run.
+export const PROBLEM_SETS = ['main', 'hard', 'big', 'deep', 'qr', 'qrm', 'qrm2'] as const;
+export type Problems = (typeof PROBLEM_SETS)[number];
+export const isQr = (problems: Problems) => problems === 'qr' || problems === 'qrm' || problems === 'qrm2';
 /** The map files of a problem set (the one place that lists them: loadTasks reads them, the manifest hashes them). */
-export const dagFiles = (problems: Problems): string[] => problems === 'big' ? ['reference-dag-big.md'] : problems === 'deep' ? ['reference-dag-deep.md'] : problems === 'qr' ? ['reference-dag-qr.md'] : problems === 'qrm' ? ['reference-dag-qrm.md'] : ['reference-dag.md', ...(problems === 'hard' ? ['reference-dag-hard.md'] : [])];
+export const dagFiles = (problems: Problems): string[] => problems === 'big' ? ['reference-dag-big.md'] : problems === 'deep' ? ['reference-dag-deep.md'] : isQr(problems) ? [`reference-dag-${problems}.md`] : ['reference-dag.md', ...(problems === 'hard' ? ['reference-dag-hard.md'] : [])];
 /** The sets built on the deep set's own numbers. */
 export const onN = (problems: Problems) => problems === 'deep' || isQr(problems);
 /** The problem set when none is given: OSO_PROBLEMS (the CLI sets it from --problems), else main. */
-export const defaultProblems = (): Problems => (['hard', 'big', 'deep', 'qr', 'qrm'].includes(process.env.OSO_PROBLEMS ?? '') ? process.env.OSO_PROBLEMS as Problems : 'main');
+export const defaultProblems = (): Problems => ((PROBLEM_SETS as readonly string[]).includes(process.env.OSO_PROBLEMS ?? '') ? process.env.OSO_PROBLEMS as Problems : 'main');
 /** The namespace opened inside `OSO` for statements: the matrices, or the deep set's numbers. */
 export const opened = (problems: Problems = defaultProblems()) => (onN(problems) ? 'N' : 'M2');
 export const filesOf = (problems: Problems): [string, Task['area']][] => problems === 'deep' ? [['Deep', 'P']] : isQr(problems) ? [['Deep', 'P'], ['QR', 'Q']] : [['A', 'A'], ['B', 'B'], ['C', 'C'], ['Cross', 'cross'],
