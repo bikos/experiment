@@ -312,5 +312,21 @@
    "Erdos1052"
   ],
   "uses": []
+ },
+ {
+  "id": "L21",
+  "name": "OSO.L21",
+  "lab": "himalayajung",
+  "pr": 22,
+  "at": "2026-11-30T20:35:12.470Z",
+  "prAt": "2026-11-30T20:32:35Z",
+  "kind": "lemma",
+  "target": null,
+  "statement": "(p n : ℕ) : p ^ n.factorization p * (n / p ^ n.factorization p) = n",
+  "proof": ":= by\n  by_cases hp : p.Prime\n  · exact Nat.mul_div_cancel' (Nat.ordProj_dvd n p)\n  · rw [Nat.factorization_eq_zero_of_not_prime n hp]\n    simp",
+  "open": [
+   "Erdos1052"
+  ],
+  "uses": []
  }
 ]
