@@ -1,0 +1,9 @@
+{
+ "kind": "lemma",
+ "statement": "(p n : ℕ) (hp : p.Prime) (hn : n ≠ 0) : (p ^ n.factorization p).Coprime (n / p ^ n.factorization p)",
+ "proof": ":= by\n  exact Nat.Coprime.pow_left _ (Nat.coprime_ordCompl hp hn)",
+ "open": [
+  "Erdos1052"
+ ],
+ "note": "step_1052_S4b; Claude sonnet through Claude Code"
+}
