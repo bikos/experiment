@@ -10,9 +10,12 @@
 // that file, made in a separate worktree so this checkout is untouched), as join.txt asks. --issue n: the lab's join
 // issue is edited to name the job being worked on, which keeps the lab shown as active. --fork: go through the user's fork even with write access to the shared repo
 // (to test the path an outside lab takes).
+// --model claude:<model> (claude:sonnet, say) asks Claude through the Claude Code command on this Mac (`claude -p`,
+// no tools, one reply), on the user's own login, instead of a local model; each try prints its tokens and list cost.
 import { stayAwake } from '../src/lean/awake.ts';
 import { execFileSync, spawn } from 'node:child_process';
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { board, checkOne, SOURCES, suggestions, type Submission } from './shared.ts';
 
@@ -23,6 +26,8 @@ const jobs: Job[] = JSON.parse(readFileSync(args[0], 'utf8'));
 const submit = args.includes('--submit'), viaFork = args.includes('--fork'), issue = flag('--issue', '');
 const lab = flag('--lab', ''), model = flag('--model', 'hf.co/mradermacher/Goedel-Prover-V2-8B-GGUF:Q4_K_M'), tries = Number(flag('--tries', '3'));
 if (!lab) throw new Error('--lab <github user> is required');
+/** Who wrote the proofs, for notes and pull requests. */
+const by = model.startsWith('claude:') ? `Claude ${model.slice('claude:'.length)} through Claude Code` : `local model ${model.split('/').pop()}`;
 const work = join('shared-run', '.local-lab'), out = join('shared-run', 'submissions');
 mkdirSync(work, { recursive: true });
 
@@ -46,7 +51,30 @@ async function libraryFor(ns: string) {
   } catch { return ''; }
 }
 
+/** One reply from Claude through Claude Code's headless mode: no tools, nothing saved, run from an empty folder so
+ *  no project instructions are added. The prompt goes in on standard input. */
+function askClaude(prompt: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const p = spawn('claude', ['-p', '--model', model.slice('claude:'.length), '--tools', '', '--strict-mcp-config', '--no-session-persistence', '--output-format', 'json'], { cwd: mkdtempSync(join(tmpdir(), 'oso-claude-')), stdio: ['pipe', 'pipe', 'pipe'] });
+    let out = '', err = '';
+    p.stdout.on('data', (d) => { out += d; }); p.stderr.on('data', (d) => { err += d; });
+    const timer = setTimeout(() => p.kill(), 30 * 60_000);
+    p.on('error', reject);
+    p.on('close', () => {
+      clearTimeout(timer);
+      try {
+        const r = JSON.parse(out) as { result?: string; is_error?: boolean; total_cost_usd?: number; usage?: { input_tokens?: number; output_tokens?: number; cache_read_input_tokens?: number; cache_creation_input_tokens?: number } };
+        const u = r.usage ?? {};
+        console.log(`  claude: ${(u.input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0)} tokens in, ${u.output_tokens ?? 0} out, list cost $${(r.total_cost_usd ?? 0).toFixed(4)}${r.is_error ? ' (error)' : ''}`);
+        resolve(r.result ?? '');
+      } catch { reject(new Error(`claude gave no JSON: ${(err || out).slice(0, 300)}`)); }
+    });
+    p.stdin.end(prompt);
+  });
+}
+
 async function ask(prompt: string) {
+  if (model.startsWith('claude:')) return askClaude(prompt);
   // Streamed, so the reply starts at once: a long reasoning reply can take many minutes, longer than Node waits for
   // the first byte of a reply that is not streamed. Ollama returns a reasoning model's thinking apart from its
   // answer; the Lean block can be in either.
@@ -72,6 +100,23 @@ function proofOf(reply: string, name: string) {
     if (rest.trim()) return ':= by' + rest.replace(/\s+$/, '');
   }
   return null;
+}
+
+/** A target is checked as `theorem attempt : type_of% @<its name> := <proof>`, so the names the prompt's statement
+ *  gives before the colon (`(n : ℕ) (hn : …)`) are not there for the proof: it must `intro` them first. This puts
+ *  that line at the top of a proof written against the prompt's form. */
+function withIntros(head: string, proof: string) {
+  const names: string[] = [];
+  let depth = 0, from = 0;
+  for (let i = 0; i < head.length; i++) {
+    const c = head[i];
+    if ('([{⦃'.includes(c)) { if (depth++ === 0) from = i + 1; }
+    else if (')]}⦄'.includes(c)) { if (--depth === 0) { const g = head.slice(from, i), k = g.indexOf(':'); names.push(...(k < 0 ? ['_'] : g.slice(0, k).trim().split(/\s+/))); } }
+    else if (c === ':' && depth === 0) break;
+  }
+  if (!names.length) return proof;
+  const body = proof.slice(':= by'.length), indent = /^\n(\s+)/.exec(body)?.[1] ?? '  ';
+  return `:= by\n${indent}intro ${names.join(' ')}${body.startsWith('\n') ? body : `\n${indent}${body.trim()}`}`;
 }
 
 // Keep the Mac awake (not the screen) for as long as this lab runs: a try takes minutes and sleep would stop it.
@@ -107,7 +152,7 @@ function openPullRequest(file: string, label: string, sub: Submission) {
     // The GitHub CLI's login, so this works whether the clone uses SSH or HTTPS.
     sh('git', ['-c', 'credential.helper=', '-c', 'credential.helper=!gh auth git-credential', 'push', '-q', to.url, branch], tree);
     const what = sub.kind === 'target' ? `target ${sub.target}` : `lemma ${label}: ${sub.statement}`;
-    return sh('gh', ['pr', 'create', '--repo', REPO, '--base', 'master', '--head', to.owner ? `${to.owner}:${branch}` : branch, '--title', `Shared run: ${sub.kind} ${label}`, '--body', `Lab ${lab}: ${what}. Proof by ${model.split('/').pop()} on a local Mac (scripts/shared-local.ts); it passed \`node scripts/shared.ts check\` before submitting.`], tree).split('\n').pop();
+    return sh('gh', ['pr', 'create', '--repo', REPO, '--base', 'master', '--head', to.owner ? `${to.owner}:${branch}` : branch, '--title', `Shared run: ${sub.kind} ${label}`, '--body', `Lab ${lab}: ${what}. Proof by ${by} (scripts/shared-local.ts); it passed \`node scripts/shared.ts check\` before submitting.`], tree).split('\n').pop();
   } finally {
     sh('git', ['worktree', 'remove', '--force', tree]);
   }
@@ -116,7 +161,7 @@ function openPullRequest(file: string, label: string, sub: Submission) {
 /** Keep the lab's join issue saying what it is working on (and the lab active). */
 function working(on: string) {
   if (!issue) return;
-  try { sh('gh', ['issue', 'edit', issue, '--repo', 'open-science-org/experiment', '--title', `Lab: working on ${on}`, '--body', `Target: ${on}\nAgent: ${model.split('/').pop()} on a local Mac (scripts/shared-local.ts)\nPlan: small lemmas toward the target, then the target`]); } catch (e) { console.log(`could not edit issue ${issue}: ${String(e).slice(0, 120)}`); }
+  try { sh('gh', ['issue', 'edit', issue, '--repo', 'open-science-org/experiment', '--title', `Lab: working on ${on}`, '--body', `Target: ${on}\nAgent: ${by} (scripts/shared-local.ts)\nPlan: small lemmas toward the target, then the target`]); } catch (e) { console.log(`could not edit issue ${issue}: ${String(e).slice(0, 120)}`); }
 }
 
 const targets = board();
@@ -138,8 +183,8 @@ for (const job of jobs) {
     const proof = proofOf(reply, 'attempt');
     if (!proof) { console.log(`${label} try ${k}: no proof in the reply (${Math.round((Date.now() - t0) / 1000)} s)`); continue; }
     const sub: Submission = job.kind === 'target'
-      ? { kind: 'target', target: job.target, proof, open: [ns], note: `local model ${model.split('/').pop()}` }
-      : { kind: 'lemma', statement: job.statement, proof, open: job.open ?? [ns], note: `${label}; local model ${model.split('/').pop()}` };
+      ? { kind: 'target', target: job.target, proof: withIntros(head, proof), open: [ns], note: by }
+      : { kind: 'lemma', statement: job.statement, proof, open: job.open ?? [ns], note: `${label}; ${by}` };
     const file = join(work, `${label}-${k}.json`);
     writeFileSync(file, JSON.stringify(sub, null, 1) + '\n');
     const v = await checkOne(file);
