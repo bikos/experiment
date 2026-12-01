@@ -18,13 +18,13 @@
 // Transcripts are large, so they stay in lean/runs/, out of git.
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { check, type CheckOptions } from './checker.ts';
+import { type CheckOptions } from './checker.ts';
+import { domainFor, type Domain, type Written } from '../domain.ts';
 import { search } from './search.ts';
-import { definedNames, definitions, FREE, LEAN_DIR, loadTasks, parseReference, PROBLEM_SETS, type Problems, type Task } from './tasks.ts';
+import { LEAN_DIR, PROBLEM_SETS, type Problems, type Task } from './tasks.ts';
 import { OPENROUTER_API, type Chat, type Usage } from './agent.ts';
 import { referenceCost } from './prices.ts';
 import { runManifest } from './manifest.ts';
-import { referenceProof } from './selftest.ts';
 import { lineChart } from '../report/figures.ts';
 import { writeCard } from '../card.ts';
 import { RESULTS_DIR } from '../paths.ts';
@@ -57,9 +57,7 @@ export const mintOf = (o: Pick<CommunityOptions, 'knowledge' | 'mint'>) => (o.kn
  *  lemma had 82 symbols (1.6), C3 35 (0.9), A5 about 1,200 (the cap). On a log scale with a low cap, padding a proof
  *  pays little; the cap equals the smallest bounty, so a lemma never earns more than a target. */
 export const PROOF_UNIT = 40, PROOF_CAP = 4;
-/** A proof's size: its names, numbers and signs, with comments and spaces left out. Give it the proof only, not the statement. */
-export const proofSize = (proof: string) =>
-  proof.replace(/\/-[\s\S]*?-\//g, '').replace(/--[^\n]*/g, '').match(/[A-Za-z_][\w'.]*|\d+|[^\s\w]/g)?.length ?? 0;
+export { parseLemma, parseReply, proofBody, proofSize } from './reply.ts';
 export const sizeReward = (size: number) => Math.min(PROOF_CAP, Math.round(Math.log2(1 + size / PROOF_UNIT) * 10) / 10);
 /** A lab's PUBLISH choice: the last line that is only "PUBLISH: yes" or "PUBLISH: no", in any of its replies this turn
  *  (so wording copied from the prompt does not count). Both or neither: no choice. */
@@ -153,6 +151,8 @@ export interface CommunityOptions {
    *  in every other reply. Unset: the whole search reply is free, as before 2026-11-28 (qr-4: search replies averaged
    *  1,700 to 3,000 output tokens, and the setups that searched twice as often got twice the free thinking). */
   freeSearchTokens?: number;
+  /** The subject the labs work in (src/domain.ts). Unset: Lean, as in every run before the harness was split from it. */
+  domain?: string;
   /** Which problem set: the main 8 targets (default) or those plus the harder targets (see lean/reference-dag-hard.md). */
   problems?: Problems;
   /** Enforced persona features, per lab: repairs per action, reasoning effort, and whether it sees others' results. */
@@ -183,7 +183,7 @@ export function checkOptions(o: CommunityOptions): string[] {
   if (o.aim === 'prove' && (o.follow !== undefined || o.publishing === 'choose' || o.conjectures?.length)) bad.push('aim prove hides rewards, so it cannot be combined with money following earnings, labs choosing, or conjecture bounties');
   for (const [name, xs] of [['repairsByLab', o.repairsByLab], ['effortByLab', o.effortByLab], ['reuseByLab', o.reuseByLab]] as const) if (xs && xs.length !== o.agents.length) bad.push(`${name} must give one value per lab (${o.agents.length}), not ${xs.length}`);
   if (o.rules === 'planner' && o.agents.length < 2) bad.push('a planner needs at least 2 labs: one plans, the others prove');
-  const ids = new Set(loadTasks(o.problems ?? 'main').map((t) => t.publicId));
+  const ids = new Set(domainFor(o).tasks.map((t) => t.publicId));
   for (const [name, xs] of [['only', o.only], ['counted', o.counted]] as const) for (const x of xs ?? []) if (!ids.has(x)) bad.push(`${name}: ${x} is not a target of the ${o.problems ?? 'main'} set`);
   return bad;
 }
@@ -238,8 +238,6 @@ export interface Action {
 /** One amount a lab kept: `amount` of the payout `why` (worth `value` in all) that result `from` triggered, kept by result `result` of lab `lab`. */
 export interface Payout { round: number; lab: number; result: string; amount: number; why: 'bounty' | 'mint' | 'knowledge' | 'conjecture'; from: string; value: number }
 
-const TRIVIAL = [':= by rfl', ':= by decide', ':= by simp', ':= by omega', ':= by simp_all', ':= by simp [u]'];
-
 /** List prices from OpenRouter, in dollars per token. */
 export async function listPrices(models: string[]): Promise<Record<string, { input: number; output: number }>> {
   const res = await fetch(`${OPENROUTER_API}/models`);
@@ -257,37 +255,6 @@ const norm = (s: string) => s.replace(/\s+/g, ' ').trim();
 /** The first proof of each statement: proving a target or lemma again is work done twice, not building on others. */
 export const firstProofs = (library: Entry[]) => { const seen = new Set<string>(); return library.filter((e) => !seen.has(norm(e.signature)) && !!seen.add(norm(e.signature))); };
 
-/** Splits an agent's `theorem name signature := proof` into its parts. */
-export function parseLemma(code: string): { name: string; signature: string; proof: string } | null {
-  const m = /^\s*(?:theorem|lemma)\s+([A-Za-z_][\w']*)\s+([\s\S]*)$/.exec(code);
-  if (!m) return null;
-  const rest = m[2];
-  const assign = rest.indexOf(':=');
-  const alt = rest.search(/\n\s*\|/);
-  const cut = alt >= 0 && (assign < 0 || alt < assign) ? alt + 1 : assign;
-  if (cut < 0) return null;
-  return { name: m[1], signature: rest.slice(0, cut).trim(), proof: rest.slice(cut).replace(/^\n/, '') };
-}
-
-/** A reply's action and its code. Labs often leave out the code fence, put the ACTION line inside it, or wrap the proof in
- *  namespace lines; these are read the same way, and the code then goes through the same checks. */
-export function parseReply(text: string): { action: RegExpExecArray | null; code: string | null } {
-  const action = /ACTION:\s*(target|conjecture|lemma)\s*([A-Za-z0-9-]*)/i.exec(text);
-  const fenced = [...text.matchAll(/```(?:lean4?|)\s*\n([\s\S]*?)(?:```|$)/g)].map((m) => m[1]).pop();
-  const raw = fenced ?? (action ? text.slice(action.index).split('\n').slice(1).join('\n') : '');
-  let lines = raw.split('\n').filter((l) => !/^\s*ACTION:/i.test(l));
-  const trim = () => { while (lines.length && !lines[0].trim()) lines.shift(); while (lines.length && !lines.at(-1)!.trim()) lines.pop(); };
-  trim();
-  for (let open = /^\s*namespace\s+([\w.]+)\s*$/.exec(lines[0] ?? ''); open && new RegExp(`^\\s*end\\s+${open[1].replace(/\./g, '\\.')}\\s*$`).test(lines.at(-1) ?? ''); open = /^\s*namespace\s+([\w.]+)\s*$/.exec(lines[0] ?? '')) { lines = lines.slice(1, -1); trim(); }
-  return { action, code: lines.length ? lines.join('\n') : null };
-}
-
-/** A posted target's proof from a lab's code: any `theorem name statement` in front is dropped, and a bare `by` gets its `:=`. */
-export const proofBody = (code: string) => {
-  const body = code.replace(/^\s*(?:theorem|lemma)\s+[\w'.]+\b[\s\S]*?(?=:=|\n\s*\|)/, '');
-  return /^\s*by\b/.test(body) ? ':= ' + body.trimStart() : body;
-};
-
 export class Community {
   opts: CommunityOptions;
   targets: Task[];
@@ -302,6 +269,8 @@ export class Community {
   actions: Action[] = [];
   free: Pick<Task, 'name' | 'ns' | 'short' | 'signature'>[];
   problems: Problems;
+  /** The subject: its problems, checker, reply format and prompt words. */
+  domain: Domain<Task>;
   /** Names the definitions take: a lemma named like one would clash in every later check. */
   reserved: Set<string>;
   /** Money follows earnings: money released to each lab so far, and its smoothed recent earnings. */
@@ -318,7 +287,8 @@ export class Community {
     this.opts = opts;
     // A run without a problem set is a main-set run (runs from before the option existed).
     this.problems = opts.problems ?? 'main';
-    const tasks = loadTasks(this.problems);
+    this.domain = domainFor({ ...opts, problems: this.problems }) as unknown as Domain<Task>;
+    const tasks = this.domain.tasks;
     this.targets = tasks.filter((t) => t.posted && (!opts.only?.length || opts.only.includes(t.publicId)));
     this.conjectures = (opts.conjectures ?? []).map((id, k) => {
       const t = tasks.find((x) => x.publicId === id);
@@ -330,9 +300,8 @@ export class Community {
     this.coord = opts.agents.map(() => 0);
     this.released = opts.agents.map(() => 0);
     this.recent = opts.agents.map(() => 0);
-    const ref = parseReference(this.problems);
-    this.reserved = new Set(definedNames(this.problems));
-    this.free = FREE.filter((name) => ref.has(name)).map((name) => ({ name, ...ref.get(name)! }));
+    this.reserved = this.domain.reserved;
+    this.free = this.domain.free;
   }
 
   bounty(t: Task) { return 4 * 2 ** (t.depth - 1); }
@@ -347,7 +316,7 @@ export class Community {
     return [...this.free, ...this.visible(i).map((e) => ({ name: `${e.ns}.${e.name}`, ns: e.ns, short: e.name, signature: e.signature }))];
   }
   uniqueName(base: string) {
-    const taken = new Set([...this.library.map((e) => e.name), ...this.targets.map((t) => t.short), 'attempt', ...FREE.map((f) => f.split('.').pop()!), ...this.reserved]);
+    const taken = new Set([...this.library.map((e) => e.name), ...this.targets.map((t) => t.short), 'attempt', ...this.domain.freeNames, ...this.reserved]);
     if (!taken.has(base)) return base;
     for (let k = 2; ; k++) if (!taken.has(`${base}_${k}`)) return `${base}_${k}`;
   }
@@ -427,26 +396,19 @@ export class Community {
     const prove = o.aim === 'prove';
     const rules = `How this community works (${name}):${planner}\n- Seeing results: ${seeing}${prove ? '' : `\n- Bounties: ${flow}\n- New results: ${own}`}${money}`;
     const persona = o.personas?.[i]?.trim() ? `Your lab's way of working${o.personaNames?.[i] ? ` (${o.personaNames[i]})` : ''}: ${o.personas[i].trim()}` : '';
-    return `You are lab ${i + 1} of ${o.agents.length} in a research community proving theorems in Lean 4 (version 4.35.0, core library only, no Mathlib). ${prove ? 'Your aim is to help the community prove as many of the posted targets as it can within the budget' : 'Your aim is to earn as much as you can within your budget'}; every model call you make costs budget.
+    return `You are lab ${i + 1} of ${o.agents.length} in a research community ${this.domain.work}. ${prove ? 'Your aim is to help the community prove as many of the posted targets as it can within the budget' : 'Your aim is to earn as much as you can within your budget'}; every model call you make costs budget.
 
 ${rules}
 
 The definitions:
 
-\`\`\`lean
-${definitions(this.problems).trim()}
+\`\`\`${this.domain.fence}
+${this.domain.definitions}
 \`\`\`
 
-Proof rules: core lemmas and tactics such as simp, omega, decide, induction, cases and rw may be used. Not allowed: sorry, admit, native_decide, grind, search tactics (exact?, apply?), commands and set_option. Cite library results by the names shown. A lemma that a single basic tactic proves (rfl, decide, simp, omega) counts as trivial: you may cite it${M ? ', but it earns no mint' : ''}.
+${this.domain.rules(M)}
 
-Each turn, take exactly one action, and reply with exactly one \`\`\`lean code block. A reply looks like this:
-ACTION: target <ID>
-\`\`\`lean
-:= by
-  simp
-\`\`\`
-- To prove a posted target, start your reply with the line ACTION: target <ID>, and give the proof that completes \`theorem attempt <statement>\` (starting with := or with | match arms).
-${this.conjectures.length ? `- To prove a posted conjecture, start your reply with the line ACTION: conjecture <ID>, and give the proof that completes \`theorem attempt <statement>\` (starting with := or with | match arms). A conjecture is an intermediate result the community wants; it earns a bounty of ${o.conjectureBounty ?? 1} when it is published, and can then be cited by the name shown.\n` : ''}- To state and prove a new lemma, start with ACTION: lemma, and give the whole declaration: \`theorem <name> <statement> := <proof>\`. Choose lemmas that bring a target within reach.${o.smallSteps ? ' Prove one small lemma each turn, one you can finish in a few lines. Do not work out the whole proof of a target in one reply: the library keeps what you prove, and you can build on it next turn.' : ''}
+${this.domain.replyFormat({ ...(this.conjectures.length ? { conjectureBounty: o.conjectureBounty ?? 1 } : {}), smallSteps: o.smallSteps })}
 ${o.librarySearch ? '- To find library results not shown, reply with only the line ACTION: search <words> (words from a name or statement, e.g. prod mod prime). You get up to 15 matches, then take your action. Up to 3 searches a turn; each costs a reply.\n' : ''}${o.mayStop === false ? '- You keep working until your budget or the rounds run out: you cannot stop early. Use every turn to prove something useful.' : '- If nothing seems worth your budget, reply ACTION: pass. You stop for the rest of the run and keep what you have not spent.'}${persona ? `\n\n${persona}` : ''}`;
   }
 
@@ -460,10 +422,10 @@ ${o.librarySearch ? '- To find library results not shown, reply with only the li
       const t = a.transcript?.at(-1);
       if (t?.stop === 'length' || /ran out of length/.test(t?.errors?.[0] ?? '')) return 'ran out of length before an answer';
       const e = (t?.errors ?? []).join(' ').replace(/\s+/g, ' ').trim();
-      return /duplicate/.test(a.reason ?? '') ? a.reason! : e ? `Lean: ${e.slice(0, 140)}` : (a.reason ?? 'failed');
+      return /duplicate/.test(a.reason ?? '') ? a.reason! : e ? `${this.domain.checker}: ${e.slice(0, 140)}` : (a.reason ?? 'failed');
     };
     const tries = seen.filter((a) => a.kind === 'lemma' || a.kind === 'target' || a.kind === 'conjecture').slice(-n).reverse()
-      .map((a) => `- round ${a.round}, lab ${a.agent + 1}: ${a.kind === 'lemma' ? `theorem ${a.name ?? '?'} ${norm(a.signature ?? '')}` : `${a.kind} ${a.target ?? ''}`} -- ${why(a)}`);
+      .map((a) => `- round ${a.round}, lab ${a.agent + 1}: ${a.kind === 'lemma' ? this.domain.triedLine(a.name, a.signature ?? '') : `${a.kind} ${a.target ?? ''}`} -- ${why(a)}`);
     const empty = seen.filter((a) => a.kind === 'none' && a.round >= Math.max(1, (this.actions.at(-1)?.round ?? 0) - 9)).length;
     if (!tries.length && !empty) return '';
     return `Recent failed tries${atOnce(this.opts.rules) ? ' (all labs)' : ' (yours)'}, newest first:\n${tries.join('\n')}${empty ? `\n- in the last 10 rounds, ${empty} turn${empty > 1 ? 's' : ''} gave no answer: every reply ran out of length` : ''}\n\n`;
@@ -481,7 +443,7 @@ ${o.librarySearch ? '- To find library results not shown, reply with only the li
 
   /** One library result as lab i sees it. */
   libLine(e: Entry, i: number) {
-    return `theorem ${e.ns === 'OSO' ? '' : e.ns.replace(/^OSO\./, '') + '.'}${e.name} ${e.signature}${e.public ? (e.author === i ? '   -- yours, published' : `   -- lab ${e.author + 1}`) : '   -- yours, private'}`;
+    return `${this.domain.libraryLine(e)}${e.public ? (e.author === i ? '   -- yours, published' : `   -- lab ${e.author + 1}`) : '   -- yours, private'}`;
   }
 
   turnPrompt(i: number, round: number): string {
@@ -491,12 +453,12 @@ ${o.librarySearch ? '- To find library results not shown, reply with only the li
     const targets = this.targets.map((t) => {
       const s = this.solved(t.publicId);
       const status = s ? ((s.public && this.opts.rules !== 'independent') || s.author === i ? `solved by lab ${s.author + 1}` : 'open') : 'open';
-      return `${t.publicId} (${this.opts.aim === 'prove' ? '' : `bounty ${this.bounty(t)}, `}${status}): theorem attempt ${norm(t.signature)}${t.ns === 'OSO.M2' ? '   -- stated inside namespace M2' : ''}`;
+      return `${t.publicId} (${this.opts.aim === 'prove' ? '' : `bounty ${this.bounty(t)}, `}${status}): ${this.domain.statementLine(t)}`;
     });
     const conj = this.conjectures.map((k) => {
       const e = this.provedConjecture(k.cid);
       const status = e ? (e.public ? `proved by lab ${e.author + 1}: cite it as ${e.name}` : e.author === i ? `proved by you (private): cite it as ${e.name}` : 'open') : 'open';
-      return `${k.cid} (${status}): theorem attempt ${norm(k.signature)}`;
+      return `${k.cid} (${status}): ${this.domain.statementLine({ ns: '', signature: k.signature })}`;
     });
     return `Round ${round}.${this.opts.aim === 'prove' || this.opts.earningsShown === false ? '' : ` Your earnings so far: ${this.earnings[i].toFixed(1)}.`} Budget left: $${Math.max(0, this.budgetOf(i) - this.spent[i]).toFixed(3)}.${this.opts.follow !== undefined ? ` Money you get next round: about $${this.nextFunding(i).toFixed(3)}.` : ''}
 
@@ -504,7 +466,7 @@ Posted targets:
 ${targets.join('\n')}
 
 ${conj.length ? `Posted conjectures:\n${conj.join('\n')}\n\n` : ''}${this.failuresFor(i)}Library you can cite:
-${lib.length ? '```lean\n' + shown.map(fmt).join('\n') + '\n```' : '(empty)'}${shown.length < lib.length ? `\n${shown.length} of ${lib.length} shown (${this.opts.relatedLemmas ? 'the newest, and those related to your recent tries' : 'the newest'}). You can cite any library result by name; to find others, reply ACTION: search <words>.` : ''}
+${lib.length ? '```' + this.domain.fence + '\n' + shown.map(fmt).join('\n') + '\n```' : '(empty)'}${shown.length < lib.length ? `\n${shown.length} of ${lib.length} shown (${this.opts.relatedLemmas ? 'the newest, and those related to your recent tries' : 'the newest'}). You can cite any library result by name; to find others, reply ACTION: search <words>.` : ''}
 ${this.plans[i] ? `\nYour assignment from the planner this round:\n${this.plans[i]}\n` : ''}
 Take one action.`;
   }
@@ -512,25 +474,25 @@ Take one action.`;
   /** Planner rules: lab 1's instructions. */
   plannerSystem(): string {
     const o = this.opts;
-    return `You are the planner of a research community of ${o.agents.length - 1} labs proving theorems in Lean 4 (version 4.35.0, core library only, no Mathlib). You do not prove anything yourself. Each round you give every lab one assignment, so that together they prove the posted targets for as little money as possible: every model call costs budget, yours included.
+    return `You are the planner of a research community of ${o.agents.length - 1} labs ${this.domain.work}. You do not prove anything yourself. Each round you give every lab one assignment, so that together they prove the posted targets for as little money as possible: every model call costs budget, yours included.
 
 Results are published at once and every lab can cite them.${o.plainPlanner ? '' : ' A good plan splits each hard target into lemmas, gives different labs different lemmas so no work is done twice, and assigns a target once the lemmas it needs are in the library.'}
 
 The definitions:
 
-\`\`\`lean
-${definitions(this.problems).trim()}
+\`\`\`${this.domain.fence}
+${this.domain.definitions}
 \`\`\`
 
 Reply with one line per lab, and nothing else:
 LAB <n>: target <ID>
-LAB <n>: lemma \`theorem <name> <statement>\` (a short note on why it helps is fine)
+LAB <n>: ${this.domain.plannerLemmaForm} (a short note on why it helps is fine)
 The labs are numbered 2 to ${o.agents.length}.`;
   }
 
   plannerPrompt(round: number): string {
     const pub = this.library.filter((e) => e.public);
-    const targets = this.targets.map((t) => `${t.publicId} (${this.solved(t.publicId) ? `solved by lab ${this.solved(t.publicId)!.author + 1}` : 'open'}): theorem attempt ${norm(t.signature)}${t.ns === 'OSO.M2' ? '   -- stated inside namespace M2' : ''}`);
+    const targets = this.targets.map((t) => `${t.publicId} (${this.solved(t.publicId) ? `solved by lab ${this.solved(t.publicId)!.author + 1}` : 'open'}): ${this.domain.statementLine(t)}`);
     const last = this.actions.filter((a) => a.round === round - 1 && a.kind !== 'plan').map((a) => `lab ${a.agent + 1}: ${a.kind}${a.target ? ` ${a.target}` : a.name ? ` ${a.name}` : ''} ${a.ok ? 'accepted' : `failed${a.reason ? ` (${a.reason})` : ''}`}`);
     const labs = this.opts.agents.map((_, i) => i).filter((i) => i > 0 && this.active(i)).map((i) => i + 1);
     return `Round ${round}. Your budget left: $${Math.max(0, this.budgetOf(0) - this.spent[0]).toFixed(3)}. Labs still working: ${labs.join(', ')}.
@@ -539,7 +501,7 @@ Posted targets:
 ${targets.join('\n')}
 
 Library (everyone can cite):
-${pub.length ? '```lean\n' + pub.map((e) => `theorem ${e.ns === 'OSO' ? '' : e.ns.replace(/^OSO\./, '') + '.'}${e.name} ${e.signature}   -- lab ${e.author + 1}`).join('\n') + '\n```' : '(empty)'}
+${pub.length ? '```' + this.domain.fence + '\n' + pub.map((e) => `${this.domain.libraryLine(e)}   -- lab ${e.author + 1}`).join('\n') + '\n```' : '(empty)'}
 
 ${last.length && !this.opts.plainPlanner ? `Last round:\n${last.join('\n')}\n\n` : ''}Give each lab still working its assignment.`;
   }
@@ -570,7 +532,7 @@ ${last.length && !this.opts.plainPlanner ? `Last round:\n${last.join('\n')}\n\n`
     let counted = 0;
     const transcript: Action['transcript'] = [];
     const servedBy: string[] = [];
-    let kind: Action['kind'] = 'none', target: string | undefined, lemma: ReturnType<typeof parseLemma> = null, ok = false, reason = '';
+    let kind: Action['kind'] = 'none', target: string | undefined, lemma: Written | null = null, ok = false, reason = '';
     const repairs = this.opts.repairsByLab?.[i] ?? this.opts.repairs;
     let searches = 0, dupRetries = 0, coordCost = 0;
     const coordUsage: Usage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost: 0 };
@@ -608,7 +570,7 @@ ${last.length && !this.opts.plainPlanner ? `Last round:\n${last.join('\n')}\n\n`
         // other reply (before 2026-11-29 the lab went on to search and try again, over its budget).
         if (this.spent[i] >= this.budgetOf(i)) { reason = 'budget spent'; break; }
         messages.push({ role: 'assistant', content: reply.content });
-        messages.push({ role: 'user', content: `${found.length ? '```lean\n' + found.map((e) => this.libLine(e, i)).join('\n') + '\n```' : 'No matches.'}\n\n${searches < 3 ? 'Search again, or take' : 'No more searches this turn. Take'} your action in the same format.` });
+        messages.push({ role: 'user', content: `${found.length ? '```' + this.domain.fence + '\n' + found.map((e) => this.libLine(e, i)).join('\n') + '\n```' : 'No matches.'}\n\n${searches < 3 ? 'Search again, or take' : 'No more searches this turn. Take'} your action in the same format.` });
         continue;
       }
       if (/ACTION:\s*pass\b/i.test(text)) {
@@ -616,11 +578,12 @@ ${last.length && !this.opts.plainPlanner ? `Last round:\n${last.join('\n')}\n\n`
         if (this.opts.mayStop === false) { reason = 'tried to pass, which is not allowed: turn skipped'; transcript.push({ ...(reply.reasoning ? { reasoning: reply.reasoning } : {}), stop: reply.stop, output: reply.usage.output, text, proof: null, errors: [] }); break; }
         kind = 'pass'; reason = 'passed'; this.passed.add(i); transcript.push({ ...(reply.reasoning ? { reasoning: reply.reasoning } : {}), stop: reply.stop, output: reply.usage.output, text, proof: null, errors: [] }); break;
       }
-      const { action, code } = parseReply(text);
+      const d = this.domain;
+      const { action, code } = d.parseReply(text);
       let errors: string[] = [];
       if (reply.stop === 'refusal') { reason = 'declined'; transcript.push({ ...(reply.reasoning ? { reasoning: reply.reasoning } : {}), stop: reply.stop, output: reply.usage.output, text, proof: null, errors: ['declined'] }); break; }
       if (!text.trim()) errors = ['Your reply ran out of length before it gave an answer. Think for less, then give the ACTION line and the code block.'];
-      else if (!action || !code) errors = ['Start with ACTION: target <ID> or ACTION: lemma, then one ```lean code block.'];
+      else if (!action || !code) errors = [d.formatError];
       else if (action[1].toLowerCase() === 'conjecture') {
         kind = 'conjecture'; target = action[2].toUpperCase();
         const k = this.conjectures.find((x) => x.cid === target);
@@ -629,13 +592,13 @@ ${last.length && !this.opts.plainPlanner ? `Last round:\n${last.join('\n')}\n\n`
           const visibleDone = this.provedConjecture(k.cid);
           if (visibleDone && (visibleDone.public || visibleDone.author === i)) errors = [`${k.cid} is already proved: cite it as ${visibleDone.name}.`];
           else {
-            const r = await check(k, proofBody(code), { library: this.checkLibrary(i), allowGrind: this.opts.allowGrind, problems: this.problems });
+            const r = await d.checkAnswer(k, code, this.checkLibrary(i), this.opts.allowGrind);
             errors = r.errors;
             if (r.ok) {
               ok = true;
               const hidden = this.library.find((e) => e.conjecture === k.cid && e.author !== i);
               if (hidden) reason = `duplicate of lab ${hidden.author + 1}'s private result`;
-              const e: Entry = { name: this.uniqueName(`conj_${k.cid}`), ns: k.ns, signature: k.signature, author: i, conjecture: k.cid, public: false, round, uses: r.uses.filter((u) => !FREE.includes(u)), size: proofSize(code.replace(/^\s*:=/, '')) };
+              const e: Entry = { name: this.uniqueName(`conj_${k.cid}`), ns: k.ns, signature: k.signature, author: i, conjecture: k.cid, public: false, round, uses: r.uses.filter((u) => !d.isFree(u)), size: d.size(code) };
               this.library.push(e);
               if (atOnce(this.opts.rules)) this.publish(e, round);
             }
@@ -646,13 +609,13 @@ ${last.length && !this.opts.plainPlanner ? `Last round:\n${last.join('\n')}\n\n`
         const t = this.targets.find((x) => x.publicId === target);
         if (!t) errors = [`There is no target ${target}.`];
         else {
-          const r = await check(t, proofBody(code), { library: this.checkLibrary(i), allowGrind: this.opts.allowGrind, problems: this.problems });
+          const r = await d.checkAnswer(t, code, this.checkLibrary(i), this.opts.allowGrind);
           errors = r.errors;
           if (r.ok) {
             ok = true;
-            const e: Entry = { name: this.uniqueName(`target_${t.publicId}`), ns: t.ns, signature: t.signature, author: i, target: t.publicId, public: false, round, uses: r.uses.filter((u) => !FREE.includes(u)) };
+            const e: Entry = { name: this.uniqueName(`target_${t.publicId}`), ns: t.ns, signature: t.signature, author: i, target: t.publicId, public: false, round, uses: r.uses.filter((u) => !d.isFree(u)) };
             const already = this.solved(t.publicId);
-            e.size = proofSize(proofBody(code).replace(/^\s*:=/, ''));
+            e.size = d.size(d.answerBody(code));
             this.library.push(e);
             if (already) { e.known = true; reason = 'already solved by another lab: duplicate'; }
             else if (this.opts.rules === 'traditional' || this.opts.publishing === 'choose') this.publishBundle(e, round);
@@ -661,22 +624,21 @@ ${last.length && !this.opts.plainPlanner ? `Last round:\n${last.join('\n')}\n\n`
         }
       } else {
         kind = 'lemma';
-        lemma = parseLemma(code);
-        if (!lemma) errors = [/^\s*(?:theorem|lemma)\s+[\w']+\./.test(code) ? 'Lemma names cannot contain a dot: use a plain name such as pow_add.' : 'Give the whole declaration: theorem <name> <statement> := <proof>.'];
+        lemma = d.parseWritten(code);
+        if (!lemma) errors = [d.writtenError(code)];
         else if (this.targets.some((t) => norm(t.signature) === norm(lemma!.signature))) errors = ['That is a posted target: use ACTION: target <ID> instead.'];
         else {
-          const r = await check({ ns: 'OSO', signature: lemma.signature }, lemma.proof.replace(new RegExp(`(?<![\\w.])${lemma.name}(?![\\w'])`, 'g'), 'attempt'), { library: this.checkLibrary(i), allowGrind: this.opts.allowGrind, problems: this.problems });
+          const r = await d.checkWritten(lemma, this.checkLibrary(i), this.opts.allowGrind);
           errors = r.errors;
           if (r.ok) {
             // The trivial-result screen: a statement one basic tactic proves earns nothing.
-            let trivial = false;
-            for (const tac of TRIVIAL) if ((await check({ ns: 'OSO', signature: lemma.signature }, tac, { library: [], problems: this.problems })).ok) { trivial = true; break; }
+            const trivial = await d.trivial(lemma.signature);
             // A restatement of a published result (renamed variables, say) is not new: one step from it proves it.
             // Checked before the duplicate test and the name, so nothing waits between those and joining the library: two labs in one round must not take the same name.
             let known = false;
             if ((this.opts.knowledge === 'proof-size' || this.opts.knowledge === 'flat-mint') && !trivial) {
               const pub = this.library.filter((x) => x.public && !x.trivial).map((x) => `${x.ns}.${x.name}`);
-              if (pub.length) known = (await check({ ns: 'OSO', signature: lemma.signature }, `:= by first ${pub.map((n) => `| (apply ${n} <;> assumption) | (apply ${n}; done)`).join(' ')}`, { library: this.checkLibrary(i), problems: this.problems })).ok;
+              if (pub.length) known = await d.restates(lemma.signature, pub, this.checkLibrary(i));
             }
             const dup = this.visible(i).find((e) => norm(e.signature) === norm(lemma!.signature));
             if (dup && this.opts.retryDuplicates && dupRetries < 2) { dupRetries++; k--; errors = [`Already in the library as ${dup.name}: cite it by that name. Prove something that is not there yet.`]; }
@@ -687,8 +649,8 @@ ${last.length && !this.opts.plainPlanner ? `Last round:\n${last.join('\n')}\n\n`
               // Already proved by a lab this one cannot see (private, or under independent rules): work done twice.
               const hidden = this.library.find((e) => e.author !== i && norm(e.signature) === norm(lemma!.signature));
               if (hidden) reason = `duplicate of lab ${hidden.author + 1}'s ${hidden.public ? 'result' : 'private result'}`;
-              const e: Entry = { name: this.uniqueName(lemma.name), ns: 'OSO', signature: lemma.signature, author: i, public: false, round, uses: r.uses.filter((u) => !FREE.includes(u)), ...(trivial ? { trivial } : {}) };
-              e.size = proofSize(lemma.proof.replace(/^\s*:=/, ''));
+              const e: Entry = { name: this.uniqueName(lemma.name), ns: 'OSO', signature: lemma.signature, author: i, public: false, round, uses: r.uses.filter((u) => !d.isFree(u)), ...(trivial ? { trivial } : {}) };
+              e.size = d.size(lemma.proof);
               if (known) e.known = true;
               this.library.push(e);
               if (this.opts.publishing === 'choose') {
@@ -750,31 +712,31 @@ ${last.length && !this.opts.plainPlanner ? `Last round:\n${last.join('\n')}\n\n`
 
 /** A stand-in agent that plays from the reference proofs: tests the mechanics without a model. */
 export function referenceAgent(com: Community, i: number): Chat {
-  const tasks = loadTasks(com.problems);
+  const d = com.domain, tasks = d.tasks;
   const failed = new Set<string>();
   let last: Task | undefined;
   return async () => {
     if (last && !com.actions.filter((a) => a.agent === i).at(-1)?.ok) failed.add(last.name);
     const visible = com.visible(i);
-    const knows = (name: string) => FREE.includes(name) || visible.some((e) => e.signature === tasks.find((t) => t.name === name)?.signature);
+    const knows = (name: string) => d.isFree(name) || visible.some((e) => e.signature === tasks.find((t) => t.name === name)?.signature);
     // Different labs pick different results from what is within reach, as real labs would.
     const reach = tasks.filter((t) => !knows(t.name) && !failed.has(t.name) && t.uses.every((u) => knows(u)) && !(t.posted && com.solved(t.publicId)?.public));
     const next = reach[i % Math.max(1, reach.length)];
     last = next;
     const usage = { input: 2000, output: 500, cacheRead: 0, cacheWrite: 0 };
     if (!next) return { text: 'ACTION: pass', content: '', usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }, stop: 'end_turn' };
-    let proof = referenceProof(next);
     // Cite results by the names they have in this community.
+    const names = new Map<string, string>();
     for (const u of next.uses) {
-      const short = u.split('.').pop()!;
       const e = visible.find((x) => x.signature === tasks.find((t) => t.name === u)?.signature);
-      if (e && e.name !== short) proof = proof.replace(new RegExp(`(?<![\\w.])${short}(?![\\w'])`, 'g'), e.name);
+      if (e) names.set(u.split('.').pop()!, e.name);
     }
+    const proof = d.referenceWork(next, names);
     const conj = com.conjectures.find((k) => k.name === next.name);
     const text = next.posted
-      ? `ACTION: target ${next.publicId}\n\`\`\`lean\n${proof}\n\`\`\``
-      : conj ? `ACTION: conjecture ${conj.cid}\n\`\`\`lean\n${proof}\n\`\`\``
-      : `ACTION: lemma\n\`\`\`lean\ntheorem ${next.short} ${next.signature} ${proof.trimStart().startsWith('|') ? '\n' + proof : proof}\n\`\`\`${com.opts.publishing === 'choose' ? `\nPUBLISH: ${(i + com.actions.length) % 3 ? 'yes' : 'no'}` : ''}`;
+      ? `ACTION: target ${next.publicId}\n\`\`\`${d.fence}\n${proof}\n\`\`\``
+      : conj ? `ACTION: conjecture ${conj.cid}\n\`\`\`${d.fence}\n${proof}\n\`\`\``
+      : `ACTION: lemma\n\`\`\`${d.fence}\n${d.writtenCode(next, proof)}\n\`\`\`${com.opts.publishing === 'choose' ? `\nPUBLISH: ${(i + com.actions.length) % 3 ? 'yes' : 'no'}` : ''}`;
     return { text, content: text, usage, stop: 'end_turn' };
   };
 }
@@ -958,8 +920,8 @@ export function readCommunity(runId: string): CommunityResult {
 
 /** Targets solved by community spend, in the order actions finished. */
 /** The targets a result is judged on. */
-const postedCount = (r: CommunityResult) => r.opts.only?.length || loadTasks(r.opts.problems ?? 'main').filter((t) => t.posted).length;
-export const countedOf = (r: CommunityResult) => (r.opts.counted?.length ? r.opts.counted : r.opts.only?.length ? r.opts.only : loadTasks(r.opts.problems ?? 'main').filter((t) => t.posted).map((t) => t.publicId));
+const postedCount = (r: CommunityResult) => r.opts.only?.length || domainFor(r.opts).tasks.filter((t) => t.posted).length;
+export const countedOf = (r: CommunityResult) => (r.opts.counted?.length ? r.opts.counted : r.opts.only?.length ? r.opts.only : domainFor(r.opts).tasks.filter((t) => t.posted).map((t) => t.publicId));
 
 /** Money all labs together had spent by the end of each round. Labs work at the same time, so a proof is counted with its whole round: otherwise the calls still running when it came in would be left out. */
 export function moneyByRound(actions: Action[]): Map<number, number> {
@@ -984,7 +946,7 @@ export function progress(r: CommunityResult): [number, number][] {
 export function stats(r: CommunityResult) {
   const lemmas = r.actions.filter((a) => a.kind === 'lemma');
   const solved = new Set(r.actions.filter((a) => a.kind === 'target' && a.ok).map((a) => a.target));
-  const deepest = Math.max(0, ...[...solved].map((id) => loadTasks(r.opts.problems ?? 'main').find((t) => t.publicId === id)?.depth ?? 0));
+  const deepest = Math.max(0, ...[...solved].map((id) => domainFor(r.opts).tasks.find((t) => t.publicId === id)?.depth ?? 0));
   return {
     rules: r.opts.rules,
     targetsSolved: solved.size,
@@ -1009,7 +971,7 @@ export function stats(r: CommunityResult) {
     builtOnOthers: firstProofs(r.library).filter((e) => e.uses.some((u) => { const x = r.library.find((y) => `${y.ns}.${y.name}` === u); return x && x.author !== e.author; })).length,
     deepestTarget: deepest,
     /** Value gained: the prizes of the targets solved (4 at depth 1, doubling with each level). */
-    value: [...solved].reduce((a, id) => a + 4 * 2 ** ((loadTasks(r.opts.problems ?? 'main').find((t) => t.publicId === id)?.depth ?? 1) - 1), 0),
+    value: [...solved].reduce((a, id) => a + 4 * 2 ** ((domainFor(r.opts).tasks.find((t) => t.publicId === id)?.depth ?? 1) - 1), 0),
     spent: r.actions.reduce((a, x) => a + costOf(x), 0),
     budget: r.opts.budget * r.opts.agents.length,
     actions: r.actions.length,
