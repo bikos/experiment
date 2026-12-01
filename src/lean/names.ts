@@ -2,6 +2,7 @@
 // An experiment without a name here shows its id; ids starting with "stub" are pipeline tests with stand-in agents.
 
 export const EXPERIMENT_NAMES: Record<string, string> = {
+  'code-tiny-haiku-1': "Coding, first run (plumbing test): a small expression language in Python, 12 functions, 4 targets checked by hidden tests; traditional, shared library, OSO α 0.2, 4 Claude Haiku labs (Nov 30)",
   'lean-hard': 'Pilot: harder targets, stage 1, 4 setups × 2 runs, $0.20 a lab (Nov 9), left out',
   'lean-hard-2': 'Harder targets: money to reach them, 5 runs per setup, $0.40 a lab (Nov 9)',
   'lean-part-a': 'May quit: labs may stop early, 4 setups × 10 runs, $0.15 a lab (Nov 7)',
@@ -36,6 +37,7 @@ export const EXPERIMENT_NAMES: Record<string, string> = {
 /** The question each experiment asks, in plain words: one piece of OSO's central question (which organizational
  *  structure gets the most out of a group). The letter is the core experiment it belongs to (A scaling, B incentives). */
 export const EXPERIMENT_QUESTIONS: Record<string, string> = {
+  'code-tiny-haiku-1': "Does the community harness work for software as it does for proofs? Labs write Python functions; posted targets are checked by hidden tests, helper functions by their own examples. The set is small and likely too easy to tell the setups apart: this run tests the plumbing. [A]",
   'qr-choose-1': "When labs choose for each lemma whether to publish it or keep it, does credit flowing back (α 0.2) make them share more than when the author keeps all the credit (α 1), and does that get them further into quadratic reciprocity? One run each: a first look. [A]",
   'deep-fermat-choose-1': "When labs choose for each lemma whether to publish it or keep it, does credit flowing back (α 0.2) make them share more than when the author keeps all the credit (α 1), and does that get them further into Fermat's little theorem? [A]",
   'test-qrm2-haiku-2': "With ten steps of the proof posted as targets (from Euclid's lemma to Euler's criterion), which way of organizing four labs proves the most targets for the same work: private until proved, shared at once, or shared with credit flowing back (OSO, α 0.2)? Labs are Claude Haiku, free to choose the size of their steps. One run each: a first look. [A]",
