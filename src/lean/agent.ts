@@ -2,6 +2,10 @@
 // back with Lean's error messages (specification, section 6.2: "an agent proposes a statement and a
 // proof, with a few repair turns on Lean's error messages").
 import Anthropic from '@anthropic-ai/sdk';
+import { spawn } from 'node:child_process';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { check, type CheckOptions, type CheckResult } from './checker.ts';
 import { definitions, opened, type Task } from './tasks.ts';
 
@@ -163,6 +167,39 @@ export function localChat(settings: ModelSettings): Chat {
  * OpenRouter's chat API, for any model it serves (Claude, GPT, Gemini, open models). Reasoning is
  * requested at the same effort, and passed back between turns so the model keeps its earlier thinking.
  */
+/** Labs on Claude through the Claude Code command on this machine (`code:haiku`, `code:sonnet`, …): the user's own
+ *  login, no key. Money is the list cost Claude Code reports for each reply. */
+export const CODE_PREFIX = 'code:';
+/** A reply's cost: what Claude Code reported. Without it (a part of a reply, priced to split that reply's cost), token
+ *  counts at nominal weights, output five times input: only the ratio is used. */
+export const codePrice = (u: Usage) => u.cost ?? (u.input + 0.1 * u.cacheRead + 1.25 * u.cacheWrite + 5 * u.output) * 1e-6;
+/** One reply from `claude -p`: no tools, nothing saved, our system prompt in place of Claude Code's, run from an empty
+ *  folder so no project instructions are added. Headless mode takes one prompt, so the conversation so far (the lab's
+ *  earlier replies and Lean's answers this turn) is written out in it. */
+export function codeChat(settings: ModelSettings): Chat {
+  const cwd = mkdtempSync(join(tmpdir(), 'oso-code-'));
+  return (system, messages) => new Promise((resolve, reject) => {
+    const text = (c: unknown) => (c && typeof c === 'object' ? (c as { text: string }).text : String(c));
+    const prompt = messages.length === 1 ? text(messages[0].content)
+      : messages.map((m, k) => (m.role === 'assistant' ? `--- Your earlier reply ---\n${text(m.content)}` : `--- ${k ? 'Answer to it' : 'The task'} ---\n${text(m.content)}`)).join('\n\n') + '\n\nReply to the last answer now.';
+    const p = spawn('claude', ['-p', '--model', settings.model, '--system-prompt', system, '--tools', '', '--strict-mcp-config', '--no-session-persistence', '--output-format', 'json'], { cwd, stdio: ['pipe', 'pipe', 'pipe'] });
+    let out = '', err = '';
+    p.stdout.on('data', (d) => { out += d; }); p.stderr.on('data', (d) => { err += d; });
+    const timer = setTimeout(() => p.kill(), 20 * 60_000);
+    p.on('error', (e) => reject(new Error(`Claude Code could not be started: ${e.message}`)));
+    p.on('close', () => {
+      clearTimeout(timer);
+      let r: { result?: string; is_error?: boolean; stop_reason?: string; total_cost_usd?: number; usage?: { input_tokens?: number; output_tokens?: number; cache_read_input_tokens?: number; cache_creation_input_tokens?: number } };
+      try { r = JSON.parse(out); } catch { return reject(new Error(`Claude Code gave no reply: ${(err || out).slice(0, 300)}`)); }
+      if (r.is_error) return reject(new Error(`Claude Code: ${String(r.result).slice(0, 300)}`));
+      const u = r.usage ?? {};
+      resolve({ text: r.result ?? '', content: r.result ?? '', stop: r.stop_reason === 'max_tokens' ? 'length' : 'stop',
+        usage: { input: u.input_tokens ?? 0, output: u.output_tokens ?? 0, cacheRead: u.cache_read_input_tokens ?? 0, cacheWrite: u.cache_creation_input_tokens ?? 0, cost: r.total_cost_usd ?? 0, provider: 'claude-code' } });
+    });
+    p.stdin.end(prompt);
+  });
+}
+
 export function openRouterChat(settings: ModelSettings): Chat {
   const key = process.env.OPENROUTER_API_KEY;
   if (!key) throw new Error('OPENROUTER_API_KEY is not set');

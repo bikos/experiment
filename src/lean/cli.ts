@@ -109,7 +109,7 @@ if (cmd === 'calibrate') {
 
 if (cmd === 'community') {
   const { runCommunity, referenceAgent, listPrices, writeCommunityComparison } = await import('./community.ts');
-  const { openRouterChat, localChat, localPrice, LOCAL_PREFIX } = await import('./agent.ts');
+  const { openRouterChat, localChat, localPrice, LOCAL_PREFIX, codeChat, codePrice, CODE_PREFIX } = await import('./agent.ts');
   const stub = flag('stub');
   // A race designed in the app comes as a config file; flags set the rest.
   const cfg = flag('config') ? JSON.parse((await import('node:fs')).readFileSync(value('config', ''), 'utf8')) as Record<string, unknown> : {};
@@ -162,12 +162,14 @@ if (cmd === 'community') {
   if (flag('dry-run')) process.exit(0);
   // Models on this machine (`local:<ollama model>`) need no key and cost nothing; see LOCAL_PRICE.
   const isLocal = (m: string) => m.startsWith(LOCAL_PREFIX);
-  const remote = [...new Set(agents.filter((m) => !isLocal(m)))];
+  // Labs on Claude through Claude Code on this machine (`code:haiku`): no key; money is the list cost it reports.
+  const isCode = (m: string) => m.startsWith(CODE_PREFIX);
+  const remote = [...new Set(agents.filter((m) => !isLocal(m) && !isCode(m)))];
   if (!stub && remote.length && !process.env.OPENROUTER_API_KEY) { console.error('Set OPENROUTER_API_KEY in .env (or use --stub, or local: models).'); process.exit(1); }
   const prices = stub ? null : remote.length ? await listPrices(remote) : {};
   // Budgets count what OpenRouter charged; list prices understate it (about 5x in October 2026), so they are only a fallback.
   // With --pricing reference (the default), at the model's fixed reference price when it has one, so money means the same on any day.
-  const price = (m: string, u: { input: number; output: number; cacheRead: number; cacheWrite: number; cost?: number }) => (!prices ? 0.01 : isLocal(m) ? localPrice(u)
+  const price = (m: string, u: { input: number; output: number; cacheRead: number; cacheWrite: number; cost?: number }) => (!prices ? 0.01 : isLocal(m) ? localPrice(u) : isCode(m) ? codePrice(u)
     : (base.pricing === 'reference' ? referenceCost(m, u) : null) ?? u.cost ?? (u.input + u.cacheRead) * prices[m].input + u.output * prices[m].output);
   if (!stub && remote.length) {
     // Refuse to start a test the key cannot pay for: running out midway makes the result useless.
@@ -189,6 +191,7 @@ if (cmd === 'community') {
   const chat = (com: import('./community.ts').Community, i: number) => {
     const m = com.opts.agents[i];
     return stub ? referenceAgent(com, i)
+      : isCode(m) ? codeChat({ provider: 'local', model: m.slice(CODE_PREFIX.length), effort: base.effort, maxTokens: 32_000 })
       : isLocal(m) ? localChat({ provider: 'local', model: m.slice(LOCAL_PREFIX.length), effort: base.effort, maxTokens: Number(pick('max-tokens', '8000')) })
       : openRouterChat({ provider: 'openrouter', model: m, effort: com.opts.effortByLab?.[i] ?? base.effort, maxTokens: 32_000, providers: base.providers, ...(pick('think', '') ? { thinkTokens: Number(pick('think', '')) } : {}) });
   };
