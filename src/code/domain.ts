@@ -65,7 +65,7 @@ export function runSandboxed(job: { source: string; function: string; cases?: un
 export function codeDomain(set = 'tiny'): Domain<CodeTask> {
   const dir = join(CODE_DIR, set);
   if (!existsSync(join(dir, 'set.json'))) throw new Error(`unknown coding set ${set}: no ${dir}/set.json`);
-  const meta = JSON.parse(readFileSync(join(dir, 'set.json'), 'utf8')) as { work: string; targets: Record<string, string>; definitions: string[] };
+  const meta = JSON.parse(readFileSync(join(dir, 'set.json'), 'utf8')) as { about: string; work: string; targets: Record<string, string>; definitions: string[] };
   const tests = JSON.parse(readFileSync(join(dir, 'tests.json'), 'utf8')) as Record<string, [unknown[], Outcome][]>;
   const parts = readFileSync(join(dir, 'reference.py'), 'utf8').split(/\n(?=def )/).map(splitDef).filter((w): w is Written => !!w);
   const names = parts.map((w) => w.name);
@@ -73,7 +73,7 @@ export function codeDomain(set = 'tiny'): Domain<CodeTask> {
   const depth = (name: string): number => 1 + Math.max(0, ...uses(parts.find((w) => w.name === name)!).map(depth));
   let hidden = 0;
   const tasks: CodeTask[] = parts.map((w) => ({
-    name: `${set}.${w.name}`, ns: set, short: w.name, signature: w.signature, reference: w.proof, depth: depth(w.name),
+    name: `${set}.${w.name}`, ns: set, short: w.name, signature: w.signature, reference: w.proof, depth: depth(w.name), area: 'code',
     posted: meta.targets[w.name] ?? '', publicId: meta.targets[w.name] ?? `H-${String(++hidden).padStart(2, '0')}`, uses: uses(w).map((n) => `${set}.${n}`),
   }));
   for (const t of tasks) if (!tests[t.short]?.length) throw new Error(`coding set ${set}: no tests for ${t.short} (run make_tests.py)`);
@@ -86,6 +86,9 @@ export function codeDomain(set = 'tiny'): Domain<CodeTask> {
   return {
     id: 'code',
     tasks,
+    // A target in plain words: the first sentence of its docstring.
+    plain: (publicId) => { const t = tasks.find((x) => x.publicId === publicId); const doc = /"""([\s\S]*?)"""/.exec(t?.signature ?? '')?.[1] ?? ''; return t ? `${t.short}: ${doc.split(/\n\s*\n/)[0].replace(/\s+/g, ' ').trim()}` : ''; },
+    about: [meta.about],
     free: [], freeNames: [], isFree: () => false,
     files: [`code/${set}/reference.py`, `code/${set}/tests.json`, `code/${set}/set.json`, 'code/runner.py'],
     // A helper may not take the name of something Python already has in scope, or of a posted target.

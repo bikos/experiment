@@ -23,6 +23,8 @@ import { statementKey } from '../src/lean/search.ts';
 const dir = process.argv[2];
 if (!dir || !existsSync(join(dir, 'options.json'))) { console.error('usage: node scripts/match-steps.ts <run dir>'); process.exit(1); }
 const opts = JSON.parse(readFileSync(join(dir, 'options.json'), 'utf8')) as CommunityOptions;
+// The step matcher is Lean's: another subject's runs have no matches yet (the Live page then shows no step chart).
+if ((opts.domain ?? 'lean') !== 'lean') process.exit(0);
 const problems = (opts.problems ?? 'main') as Problems;
 process.env.OSO_PROBLEMS = problems;
 const out = join(dir, 'matches.json');

@@ -26,7 +26,8 @@ function resultsSection(id: string): { heading: string; html: string } | null {
 import { osoLabel, osoParams } from '../src/lean/societies.ts';
 
 import { statementKey } from '../src/lean/search.ts';
-import { AREAS, LEAN_DIR, loadTasks, PLAIN } from '../src/lean/tasks.ts';
+import { LEAN_DIR } from '../src/lean/tasks.ts';
+import { domainFor } from '../src/domain.ts';
 
 const [id, out = 'live.json'] = process.argv.slice(2);
 if (!id) { console.error('usage: node scripts/live-snapshot.ts <experiment id> [out.json]'); process.exit(1); }
@@ -149,11 +150,13 @@ const setups = sources.map(({ key, from, repeats, earlier }) => {
 });
 
 const at = (steps: [number, number][], money: number) => steps.filter(([m]) => m <= money).at(-1)?.[1] ?? 0;
-const all = loadTasks(problems), tasks = all.filter((t) => t.posted);
+// The subject (Lean, or coding) gives the problem set and its words.
+const domain = domainFor(first ?? { problems });
+const all = domain.tasks, tasks = all.filter((t) => t.posted);
 // The problem's structure: every theorem in the reference proofs, by anonymous id (the hidden stepping stones keep
 // no names), with what each one's reference proof uses. Posted targets are the ones with bounties.
 const idOf = new Map(all.map((t) => [t.name, t.publicId]));
-const dag = all.map((t) => ({ id: t.publicId, depth: t.depth, area: t.area, posted: !!t.posted, uses: t.uses.map((u) => idOf.get(u) ?? idOf.get(`OSO.${u}`)).filter(Boolean) }));
+const dag = all.map((t) => ({ id: t.publicId, depth: t.depth, area: t.area ?? '', posted: !!t.posted, uses: t.uses.map((u) => idOf.get(u) ?? idOf.get(`OSO.${u}`)).filter(Boolean) }));
 // The feed: each lab's checked results, and whose results a proof built on (the lab that first proved each one cited).
 const built: Record<string, { on: number; scratch: number }> = Object.fromEntries(sources.map((s) => [s.key, { on: 0, scratch: 0 }]));
 const feed = sources.flatMap(({ key, from, repeats }) => Array.from({ length: repeats }, (_, k) => {
@@ -176,12 +179,14 @@ const reach = Math.min(cap, Math.max(cap / 400, ...setups.flatMap((s) => s.reps.
 const snapshot = {
   id, title: EXPERIMENT_NAMES[id] ?? id, question: EXPERIMENT_QUESTIONS[id] ?? null, answer: EXPERIMENT_ANSWERS[id] ?? null, results: resultsSection(id), updatedAt: Date.now(), startedAt: plan.startedAt,
   problems, moneyPerRun: cap,
-  targets: tasks.map((t) => ({ id: t.publicId, depth: t.depth, bounty: 4 * 2 ** (t.depth - 1), area: t.area, text: PLAIN[t.publicId] ?? '', statement: t.signature.replace(/\s+/g, ' ').trim() })),
+  // What checks a result ("Lean", or "Tests" for code): the page's feed names it.
+  checker: domain.checker,
+  targets: tasks.map((t) => ({ id: t.publicId, depth: t.depth, bounty: 4 * 2 ** (t.depth - 1), area: t.area ?? '', text: domain.plain(t.publicId), statement: t.signature.replace(/\s+/g, ' ').trim() })),
   // Who the labs are and how a run goes, for the page's "About this run".
   about: first && {
     labs: first.agents.length, models: [...new Set(first.agents.map((m) => m.split('/').pop()!))], budget: first.budget,
     rounds: first.rounds, mayStop: first.mayStop !== false, repairs: first.repairs, hidden: all.length - tasks.length,
-    areas: [...new Set(all.map((t) => t.area))].map((a) => AREAS[a]).filter(Boolean),
+    areas: domain.about,
   },
   dag,
   // Labs paid only for their own tries (freeCoordination): the money axis is work, and coordination is shown apart.

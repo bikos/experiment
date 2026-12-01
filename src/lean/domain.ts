@@ -5,19 +5,21 @@ import { check } from './checker.ts';
 import { parseLemma, parseReply, proofBody, proofSize } from './reply.ts';
 import { referenceProof } from './selftest.ts';
 import { problemFiles } from './manifest.ts';
-import { definedNames, definitions, FREE, loadTasks, parseReference, type Problems, type Task } from './tasks.ts';
+import { AREAS, definedNames, definitions, FREE, loadTasks, parseReference, PLAIN, type Problems, type Task } from './tasks.ts';
 
 /** Statements one basic tactic proves: citable, but they earn nothing. */
 const TRIVIAL = [':= by rfl', ':= by decide', ':= by simp', ':= by omega', ':= by simp_all', ':= by simp [u]'];
 const norm = (s: string) => s.replace(/\s+/g, ' ').trim();
 
 export function leanDomain(problems: Problems = 'main'): Domain<Task> {
-  const ref = parseReference(problems);
+  const ref = parseReference(problems), tasks = loadTasks(problems);
   const checked = async (statement: { ns: string; signature: string }, proof: string, library: Citable[], allowGrind?: boolean): Promise<Checked> =>
     check(statement, proof, { library, ...(allowGrind !== undefined ? { allowGrind } : {}), problems });
   return {
     id: 'lean',
-    tasks: loadTasks(problems),
+    tasks,
+    plain: (publicId) => PLAIN[publicId] ?? '',
+    about: [...new Set(tasks.map((t) => t.area))].map((a) => AREAS[a]).filter(Boolean),
     free: FREE.filter((name) => ref.has(name)).map((name) => ({ name, ...ref.get(name)! })),
     freeNames: FREE.map((f) => f.split('.').pop()!),
     isFree: (name) => FREE.includes(name),

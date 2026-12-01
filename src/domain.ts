@@ -15,6 +15,7 @@ export interface DomainTask {
   /** How deep it sits in the reference solution (1: rests on nothing). */ depth: number;
   /** The id it is posted under as a target ('' for a hidden step), and the id labs and logs call it by. */ posted: string; publicId: string;
   /** The results its reference solution uses directly, by full name. */ uses: string[];
+  /** The part of the set it belongs to (a short key; the map on the Live page groups by it). */ area?: string;
 }
 /** A result a submission may cite: something from the library, or given for free. */
 export interface Citable { name: string; ns: string; short: string; signature: string; /** The result's own text, where a submission needs it to run (code; Lean cites by statement alone). */ work?: string }
@@ -32,6 +33,9 @@ export interface Domain<T extends DomainTask = DomainTask> {
   isFree(name: string): boolean;
   /** The files that define the problem set, from the repository's root: a run's manifest records their hashes. */
   files: string[];
+  /** For the Live page: a posted target in plain words, and a line about each part of the set. */
+  plain(publicId: string): string;
+  about: string[];
   /** Names a new result may not take. */
   reserved: Set<string>;
 
