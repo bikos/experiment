@@ -133,14 +133,17 @@ if (cmd === 'community') {
     ...(pick('free-coordination', 'yes') === 'yes' ? { freeCoordination: true, ...(pick('free-search-tokens', '100') !== 'all' ? { freeSearchTokens: Number(pick('free-search-tokens', '100')) } : {}) } : {}),
     counted: (cfg.counted as string[] | undefined) ?? (value('counted', '') ? value('counted', '').split(',') : []),
     only: (cfg.only as string[] | undefined) ?? (value('only', '') ? value('only', '').split(',') : []),
-    ...(['hard', 'big', 'deep', 'qr', 'qrm', 'qrm2'].includes(pick('problems', process.env.OSO_PROBLEMS ?? 'main')) ? { problems: pick('problems', process.env.OSO_PROBLEMS ?? 'main') as 'qrm2' | 'qrm' | 'hard' | 'big' | 'deep' | 'qr' } : {}),
+    // --domain code: labs write Python functions checked by hidden tests (src/code/domain.ts); --problems then names a
+    // set under code/ (tiny). Unset: Lean.
+    ...(pick('domain', 'lean') !== 'lean' ? { domain: pick('domain', 'lean'), problems: pick('problems', 'tiny') as never } : {}),
+    ...(pick('domain', 'lean') === 'lean' && ['hard', 'big', 'deep', 'qr', 'qrm', 'qrm2'].includes(pick('problems', process.env.OSO_PROBLEMS ?? 'main')) ? { problems: pick('problems', process.env.OSO_PROBLEMS ?? 'main') as 'qrm2' | 'qrm' | 'hard' | 'big' | 'deep' | 'qr' } : {}),
   };
   const rules = pick('rules', 'traditional,oso').split(',') as ('traditional' | 'oso')[];
   // The next experiment: several societies with the same agents and total money (src/lean/societies.ts).
   const societies = pick('societies', '').split(',').filter(Boolean);
   if (societies.length) rules.splice(0, rules.length, ...(societies as never[]));
   // Stop a bad run before it spends: an unknown flag (a typo runs with the default), or a setting out of range.
-  const KNOWN = ['problems', 'config', 'agents', 'budget', 'rounds', 'repairs', 'knowledge', 'pricing', 'providers', 'follow', 'effort', 'conjectures', 'conjectureBounty', 'may-stop', 'counted', 'only', 'rules', 'societies', 'dry-run', 'stub', 'run', 'repeats', 'from-rep', 'k', 'parallel', 'max-tokens', 'think', 'design', 'small-steps', 'show-failures', 'continue', 'free-search-tokens', 'library-search', 'related', 'retry-duplicates', 'free-coordination'];
+  const KNOWN = ['domain', 'problems', 'config', 'agents', 'budget', 'rounds', 'repairs', 'knowledge', 'pricing', 'providers', 'follow', 'effort', 'conjectures', 'conjectureBounty', 'may-stop', 'counted', 'only', 'rules', 'societies', 'dry-run', 'stub', 'run', 'repeats', 'from-rep', 'k', 'parallel', 'max-tokens', 'think', 'design', 'small-steps', 'show-failures', 'continue', 'free-search-tokens', 'library-search', 'related', 'retry-duplicates', 'free-coordination'];
   const unknown = args.filter((a) => a.startsWith('--') && !KNOWN.includes(a.slice(2)));
   const { checkOptions } = await import('./community.ts');
   const { societyOptions } = await import('./societies.ts');

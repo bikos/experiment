@@ -34,7 +34,7 @@ export interface Manifest {
   command: string[];
 }
 
-export function runManifest(runId: string, o: { problems?: Problems; agents: string[] }, prompts: string[], command = process.argv.slice(2)): Manifest {
+export function runManifest(runId: string, o: { problems?: Problems; agents: string[]; domain?: string }, prompts: string[], command = process.argv.slice(2), /** Another subject's set files, from the repository's root (src/domain.ts); unset: the Lean set's files. */ files?: string[]): Manifest {
   const set = o.problems ?? 'main';
   const status = git('status', '--porcelain', '--untracked-files=no');
   const toolchain = join(LEAN_DIR, 'lean-toolchain');
@@ -43,7 +43,7 @@ export function runManifest(runId: string, o: { problems?: Problems; agents: str
     code: { commit: git('rev-parse', 'HEAD'), dirty: status === null ? null : status !== '', branch: git('branch', '--show-current') },
     tools: { node: process.version, lean: existsSync(toolchain) ? readFileSync(toolchain, 'utf8').trim() : null },
     simulationModel: MODEL_VERSION,
-    problems: { set, files: Object.fromEntries(problemFiles(set).map((f) => [f, sha(readFileSync(join(LEAN_DIR, f)))])) },
+    problems: { set, files: files ? Object.fromEntries(files.map((f) => [f, sha(readFileSync(join(ROOT, f)))])) : Object.fromEntries(problemFiles(set).map((f) => [f, sha(readFileSync(join(LEAN_DIR, f)))])) },
     prompts: sha(JSON.stringify(prompts)),
     models: [...new Set(o.agents)],
     prices: Object.fromEntries([...new Set(o.agents)].map((m) => [m, REFERENCE_PRICES[m] ?? null])),

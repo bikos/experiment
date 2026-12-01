@@ -8,7 +8,7 @@ import { LEAN_REWARDS, charged, countedOf, mintOf, progress, spendTo, stats, typ
 import { effectChart, lineChart } from '../report/figures.ts';
 import { writeCard } from '../card.ts';
 import { RESULTS_DIR } from '../paths.ts';
-import { loadTasks } from './tasks.ts';
+import { domainFor } from '../domain.ts';
 import { experimentName } from './names.ts';
 
 export interface Society { /** A dash pattern for its line, so the grey baselines stay apart. */ dash?: string; /** What labs are told to aim for ('prove': no rewards mentioned or shown). */ aim?: 'prove'; /** Earnings not shown to the labs (the rules still are). */ hidden?: boolean; /** Planner rules: no strategy advice and no failure reports for the planner. */ plain?: boolean; /** Labs choose what to publish, with the knowledge reward by proof size (roadmap M3). */ choose?: boolean; /** With `choose`: 'off' pays no reward for publishing, so keeping a result costs nothing. */ knowledge?: 'off' | 'flat-mint'; name: string; /** The setup in OSO settings: when others see a result, α, who decides the work. */ rules: Rules; alpha?: number; /** One lab with everyone's budget. */ single?: boolean; colour: string; slot: 1 | 2 | 3 }
@@ -176,7 +176,7 @@ export function writeSocieties(id: string, runs: SocietyRun[], k: number, note =
 
   // The measure fixed in advance (main Lean experiment, 2026-11-07): targets proved by the end of a run, of all posted.
   // Money to reach k targets is kept beside it.
-  const nTargets = loadTasks(runs[0]?.result.opts.problems).filter((t) => t.posted).length;
+  const nTargets = domainFor(runs[0]?.result.opts ?? {}).tasks.filter((t) => t.posted).length;
   // The experiment on the harder set (fixed 2026-11-09): median money to reach a count of targets, the count set by a rule that ignores who wins.
   const moneyMeasure = runs[0]?.result.opts.problems === 'hard';
   const K = moneyMeasure ? reachK(keys.map((key) => runs.filter((r) => r.key === key).map((r) => r.result)), nTargets) || k : k;

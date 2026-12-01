@@ -1,0 +1,24 @@
+{
+  "id": "tiny",
+  "about": "A small expression language in Python: tokenizer, parser, evaluator. 12 functions, 4 posted as targets.",
+  "work": "building a small expression-language interpreter in Python 3 (no imports)",
+  "targets": { "tokenize": "T1", "parse": "T2", "fold_constants": "T3", "evaluate": "T4" },
+  "definitions": [
+    "# The expression language: non-negative integer numbers, names, the binary operators + - * / % ^,",
+    "# negation with -, and round brackets. Spaces and tabs may separate tokens.",
+    "#",
+    "# A token is a list of two items, [kind, value]:",
+    "#   [\"num\", 12]      a number (value: an int)",
+    "#   [\"name\", \"x1\"]   a name (value: a str)",
+    "#   [\"op\", \"+\"]      one of + - * / % ^",
+    "#   [\"lparen\", \"(\"]  and  [\"rparen\", \")\"]",
+    "#",
+    "# A tree is a list:",
+    "#   [\"num\", n]                 the number n",
+    "#   [\"var\", name]              a variable",
+    "#   [\"neg\", tree]              negation",
+    "#   [\"bin\", op, left, right]   a binary operator applied to two trees",
+    "#",
+    "# Every error is reported by raising ValueError. Lists are used throughout (no tuples) so results compare equal."
+  ]
+}

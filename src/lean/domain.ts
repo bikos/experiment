@@ -4,6 +4,7 @@ import type { Checked, Citable, Domain, Written } from '../domain.ts';
 import { check } from './checker.ts';
 import { parseLemma, parseReply, proofBody, proofSize } from './reply.ts';
 import { referenceProof } from './selftest.ts';
+import { problemFiles } from './manifest.ts';
 import { definedNames, definitions, FREE, loadTasks, parseReference, type Problems, type Task } from './tasks.ts';
 
 /** Statements one basic tactic proves: citable, but they earn nothing. */
@@ -20,10 +21,12 @@ export function leanDomain(problems: Problems = 'main'): Domain<Task> {
     free: FREE.filter((name) => ref.has(name)).map((name) => ({ name, ...ref.get(name)! })),
     freeNames: FREE.map((f) => f.split('.').pop()!),
     isFree: (name) => FREE.includes(name),
+    files: problemFiles(problems).map((f) => `lean/${f}`),
     reserved: new Set(definedNames(problems)),
 
     work: 'proving theorems in Lean 4 (version 4.35.0, core library only, no Mathlib)',
     fence: 'lean',
+    comment: '--',
     definitions: definitions(problems).trim(),
     rules: (mint) => `Proof rules: core lemmas and tactics such as simp, omega, decide, induction, cases and rw may be used. Not allowed: sorry, admit, native_decide, grind, search tactics (exact?, apply?), commands and set_option. Cite library results by the names shown. A lemma that a single basic tactic proves (rfl, decide, simp, omega) counts as trivial: you may cite it${mint ? ', but it earns no mint' : ''}.`,
     replyFormat: (o) => `Each turn, take exactly one action, and reply with exactly one \`\`\`lean code block. A reply looks like this:
@@ -39,6 +42,7 @@ ${o.conjectureBounty !== undefined ? `- To prove a posted conjecture, start your
     triedLine: (name, signature) => `theorem ${name ?? '?'} ${norm(signature)}`,
     plannerLemmaForm: 'lemma `theorem <name> <statement>`',
     checker: 'Lean',
+    searchExample: 'prod mod prime',
 
     parseReply,
     formatError: 'Start with ACTION: target <ID> or ACTION: lemma, then one ```lean code block.',

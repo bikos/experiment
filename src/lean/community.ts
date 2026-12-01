@@ -177,7 +177,8 @@ export function checkOptions(o: CommunityOptions): string[] {
   oneOf('knowledge', o.knowledge, ['off', 'flat-mint', 'proof-size']);
   oneOf('effort', o.effort, ['low', 'medium', 'high']);
   oneOf('pricing', o.pricing, ['reference', 'charged']);
-  oneOf('problems', o.problems, [...PROBLEM_SETS]);
+  oneOf('domain', o.domain, ['lean', 'code']);
+  if ((o.domain ?? 'lean') === 'lean') oneOf('problems', o.problems, [...PROBLEM_SETS]);
   oneOf('publishing', o.publishing, ['rules', 'choose']);
   oneOf('aim', o.aim, ['earn', 'prove']);
   if (o.aim === 'prove' && (o.follow !== undefined || o.publishing === 'choose' || o.conjectures?.length)) bad.push('aim prove hides rewards, so it cannot be combined with money following earnings, labs choosing, or conjecture bounties');
@@ -191,6 +192,8 @@ export function checkOptions(o: CommunityOptions): string[] {
 /** A result in the community's library. */
 export interface Entry {
   name: string;
+  /** The result's own text, kept where later submissions need it to run (the coding domain: a function's source). */
+  work?: string;
   /** Money spent on the action that proved it: the stand-in for how much it contributes to what uses it. */
   cost?: number;
   ns: string;
@@ -313,7 +316,7 @@ export class Community {
     return this.library.filter((e) => e.author === i || (e.public && reuse));
   }
   checkLibrary(i: number): CheckOptions['library'] {
-    return [...this.free, ...this.visible(i).map((e) => ({ name: `${e.ns}.${e.name}`, ns: e.ns, short: e.name, signature: e.signature }))];
+    return [...this.free, ...this.visible(i).map((e) => ({ name: `${e.ns}.${e.name}`, ns: e.ns, short: e.name, signature: e.signature, ...(e.work ? { work: e.work } : {}) }))];
   }
   uniqueName(base: string) {
     const taken = new Set([...this.library.map((e) => e.name), ...this.targets.map((t) => t.short), 'attempt', ...this.domain.freeNames, ...this.reserved]);
@@ -409,7 +412,7 @@ ${this.domain.definitions}
 ${this.domain.rules(M)}
 
 ${this.domain.replyFormat({ ...(this.conjectures.length ? { conjectureBounty: o.conjectureBounty ?? 1 } : {}), smallSteps: o.smallSteps })}
-${o.librarySearch ? '- To find library results not shown, reply with only the line ACTION: search <words> (words from a name or statement, e.g. prod mod prime). You get up to 15 matches, then take your action. Up to 3 searches a turn; each costs a reply.\n' : ''}${o.mayStop === false ? '- You keep working until your budget or the rounds run out: you cannot stop early. Use every turn to prove something useful.' : '- If nothing seems worth your budget, reply ACTION: pass. You stop for the rest of the run and keep what you have not spent.'}${persona ? `\n\n${persona}` : ''}`;
+${o.librarySearch ? `- To find library results not shown, reply with only the line ACTION: search <words> (words from a name or statement, e.g. ${this.domain.searchExample}). You get up to 15 matches, then take your action. Up to 3 searches a turn; each costs a reply.\n` : ''}${o.mayStop === false ? '- You keep working until your budget or the rounds run out: you cannot stop early. Use every turn to prove something useful.' : '- If nothing seems worth your budget, reply ACTION: pass. You stop for the rest of the run and keep what you have not spent.'}${persona ? `\n\n${persona}` : ''}`;
   }
 
   /** The most recent failed tries lab i can see, one line each (opts.showFailures): under rules that share at once every
@@ -443,7 +446,8 @@ ${o.librarySearch ? '- To find library results not shown, reply with only the li
 
   /** One library result as lab i sees it. */
   libLine(e: Entry, i: number) {
-    return `${this.domain.libraryLine(e)}${e.public ? (e.author === i ? '   -- yours, published' : `   -- lab ${e.author + 1}`) : '   -- yours, private'}`;
+    const c = this.domain.comment;
+    return `${this.domain.libraryLine(e)}${e.public ? (e.author === i ? `   ${c} yours, published` : `   ${c} lab ${e.author + 1}`) : `   ${c} yours, private`}`;
   }
 
   turnPrompt(i: number, round: number): string {
@@ -458,7 +462,7 @@ ${o.librarySearch ? '- To find library results not shown, reply with only the li
     const conj = this.conjectures.map((k) => {
       const e = this.provedConjecture(k.cid);
       const status = e ? (e.public ? `proved by lab ${e.author + 1}: cite it as ${e.name}` : e.author === i ? `proved by you (private): cite it as ${e.name}` : 'open') : 'open';
-      return `${k.cid} (${status}): ${this.domain.statementLine({ ns: '', signature: k.signature })}`;
+      return `${k.cid} (${status}): ${this.domain.statementLine({ ns: '', signature: k.signature, short: k.short })}`;
     });
     return `Round ${round}.${this.opts.aim === 'prove' || this.opts.earningsShown === false ? '' : ` Your earnings so far: ${this.earnings[i].toFixed(1)}.`} Budget left: $${Math.max(0, this.budgetOf(i) - this.spent[i]).toFixed(3)}.${this.opts.follow !== undefined ? ` Money you get next round: about $${this.nextFunding(i).toFixed(3)}.` : ''}
 
@@ -501,7 +505,7 @@ Posted targets:
 ${targets.join('\n')}
 
 Library (everyone can cite):
-${pub.length ? '```' + this.domain.fence + '\n' + pub.map((e) => `${this.domain.libraryLine(e)}   -- lab ${e.author + 1}`).join('\n') + '\n```' : '(empty)'}
+${pub.length ? '```' + this.domain.fence + '\n' + pub.map((e) => `${this.domain.libraryLine(e)}   ${this.domain.comment} lab ${e.author + 1}`).join('\n') + '\n```' : '(empty)'}
 
 ${last.length && !this.opts.plainPlanner ? `Last round:\n${last.join('\n')}\n\n` : ''}Give each lab still working its assignment.`;
   }
@@ -598,7 +602,7 @@ ${last.length && !this.opts.plainPlanner ? `Last round:\n${last.join('\n')}\n\n`
               ok = true;
               const hidden = this.library.find((e) => e.conjecture === k.cid && e.author !== i);
               if (hidden) reason = `duplicate of lab ${hidden.author + 1}'s private result`;
-              const e: Entry = { name: this.uniqueName(`conj_${k.cid}`), ns: k.ns, signature: k.signature, author: i, conjecture: k.cid, public: false, round, uses: r.uses.filter((u) => !d.isFree(u)), size: d.size(code) };
+              const e: Entry = { name: this.uniqueName(`conj_${k.cid}`), ns: k.ns, signature: k.signature, author: i, conjecture: k.cid, public: false, round, uses: r.uses.filter((u) => !d.isFree(u)), size: d.size(code), ...(r.keep ? { work: r.keep } : {}) };
               this.library.push(e);
               if (atOnce(this.opts.rules)) this.publish(e, round);
             }
@@ -613,7 +617,7 @@ ${last.length && !this.opts.plainPlanner ? `Last round:\n${last.join('\n')}\n\n`
           errors = r.errors;
           if (r.ok) {
             ok = true;
-            const e: Entry = { name: this.uniqueName(`target_${t.publicId}`), ns: t.ns, signature: t.signature, author: i, target: t.publicId, public: false, round, uses: r.uses.filter((u) => !d.isFree(u)) };
+            const e: Entry = { name: this.uniqueName(`target_${t.publicId}`), ns: t.ns, signature: t.signature, author: i, target: t.publicId, public: false, round, uses: r.uses.filter((u) => !d.isFree(u)), ...(r.keep ? { work: r.keep } : {}) };
             const already = this.solved(t.publicId);
             e.size = d.size(d.answerBody(code));
             this.library.push(e);
@@ -649,7 +653,7 @@ ${last.length && !this.opts.plainPlanner ? `Last round:\n${last.join('\n')}\n\n`
               // Already proved by a lab this one cannot see (private, or under independent rules): work done twice.
               const hidden = this.library.find((e) => e.author !== i && norm(e.signature) === norm(lemma!.signature));
               if (hidden) reason = `duplicate of lab ${hidden.author + 1}'s ${hidden.public ? 'result' : 'private result'}`;
-              const e: Entry = { name: this.uniqueName(lemma.name), ns: 'OSO', signature: lemma.signature, author: i, public: false, round, uses: r.uses.filter((u) => !d.isFree(u)), ...(trivial ? { trivial } : {}) };
+              const e: Entry = { name: this.uniqueName(lemma.name), ns: 'OSO', signature: lemma.signature, author: i, public: false, round, uses: r.uses.filter((u) => !d.isFree(u)), ...(trivial ? { trivial } : {}), ...(r.keep ? { work: r.keep } : {}) };
               e.size = d.size(lemma.proof);
               if (known) e.known = true;
               this.library.push(e);
@@ -854,7 +858,7 @@ export async function runCommunity(opts: CommunityOptions, chatFor: (com: Commun
   // The exact instructions each lab gets, as sent (the viewer shows these; the code's wording may change later).
   const prompts = opts.agents.map((_, i) => com.systemPrompt(i));
   writeFileSync(join(dir, 'prompts.json'), JSON.stringify(prompts, null, 1));
-  writeFileSync(join(dir, 'manifest.json'), JSON.stringify(runManifest(runId, opts, prompts), null, 1));
+  writeFileSync(join(dir, 'manifest.json'), JSON.stringify(runManifest(runId, opts, prompts, undefined, (opts.domain ?? 'lean') === 'lean' ? undefined : com.domain.files), null, 1));
   const file = join(dir, 'actions.jsonl');
   writeFileSync(file, com.actions.map((x) => JSON.stringify(x) + '\n').join(''));
   if (from && existsSync(join(from, 'reasoning.jsonl'))) writeFileSync(join(dir, 'reasoning.jsonl'), readFileSync(join(from, 'reasoning.jsonl')));

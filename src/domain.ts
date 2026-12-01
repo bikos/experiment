@@ -4,6 +4,7 @@
 //
 // Lean theorem proving is the first domain (src/lean/domain.ts). A coding domain gives the same things for functions
 // checked by hidden tests: a result is a function, its statement is its signature and contract, its "proof" its body.
+import { codeDomain } from './code/domain.ts';
 import { leanDomain } from './lean/domain.ts';
 
 /** One problem of a set: a posted target, or a hidden step of the reference solution. */
@@ -16,10 +17,10 @@ export interface DomainTask {
   /** The results its reference solution uses directly, by full name. */ uses: string[];
 }
 /** A result a submission may cite: something from the library, or given for free. */
-export interface Citable { name: string; ns: string; short: string; signature: string }
+export interface Citable { name: string; ns: string; short: string; signature: string; /** The result's own text, where a submission needs it to run (code; Lean cites by statement alone). */ work?: string }
 /** A new result as a lab wrote it: its name, statement, and the work that establishes it. */
 export interface Written { name: string; signature: string; proof: string }
-export interface Checked { ok: boolean; errors: string[]; /** Full names of the library results it used. */ uses: string[] }
+export interface Checked { ok: boolean; errors: string[]; /** Full names of the library results it used. */ uses: string[]; /** Text the library must keep with the result so later submissions can run with it. */ keep?: string }
 
 export interface Domain<T extends DomainTask = DomainTask> {
   id: string;
@@ -29,14 +30,16 @@ export interface Domain<T extends DomainTask = DomainTask> {
   free: Citable[]; freeNames: string[];
   /** Is this full name one of the results given for free (they are not counted among what a submission used)? */
   isFree(name: string): boolean;
+  /** The files that define the problem set, from the repository's root: a run's manifest records their hashes. */
+  files: string[];
   /** Names a new result may not take. */
   reserved: Set<string>;
 
   // --- Words in the prompts ---
   /** What the community does, after "a research community": "proving theorems in Lean 4 (…)". */
   work: string;
-  /** The code fence's language tag. */
-  fence: string;
+  /** The code fence's language tag, and what starts a comment in it. */
+  fence: string; comment: string;
   /** The definitions every lab is shown. */
   definitions: string;
   /** The paragraph on what a submission may and may not use; `mint`: what a new result earns by itself. */
@@ -44,7 +47,7 @@ export interface Domain<T extends DomainTask = DomainTask> {
   /** How a turn's reply is laid out: the example and the lines for a target, a conjecture and a new result. */
   replyFormat(o: { conjectureBounty?: number; smallSteps?: boolean }): string;
   /** A posted statement as labs see it. */
-  statementLine(t: { ns: string; signature: string }): string;
+  statementLine(t: { ns: string; signature: string; short?: string }): string;
   /** A library result as labs see it (who holds it is added by the harness). */
   libraryLine(e: { ns: string; name: string; signature: string }): string;
   /** A failed try at a new result, for the list of recent failures. */
@@ -53,6 +56,8 @@ export interface Domain<T extends DomainTask = DomainTask> {
   plannerLemmaForm: string;
   /** What the checker is called in a failure line ("Lean"). */
   checker: string;
+  /** Words a lab might search the library for, as an example in the prompt. */
+  searchExample: string;
 
   // --- Reading a reply ---
   parseReply(text: string): { action: RegExpExecArray | null; code: string | null };
@@ -68,7 +73,7 @@ export interface Domain<T extends DomainTask = DomainTask> {
 
   // --- Checking ---
   /** Does this work establish the posted statement, citing only the library given? */
-  checkAnswer(statement: { ns: string; signature: string }, work: string, library: Citable[], allowGrind?: boolean): Promise<Checked>;
+  checkAnswer(statement: { ns: string; signature: string; short?: string }, work: string, library: Citable[], allowGrind?: boolean): Promise<Checked>;
   /** Does a new result's work establish its own statement? */
   checkWritten(w: Written, library: Citable[], allowGrind?: boolean): Promise<Checked>;
   /** A statement so easy it earns nothing by itself. */
@@ -87,5 +92,7 @@ export interface Domain<T extends DomainTask = DomainTask> {
 export function domainFor(o: { domain?: string; problems?: string }): Domain {
   const id = o.domain ?? 'lean';
   if (id === 'lean') return leanDomain(o.problems as never) as unknown as Domain;
-  throw new Error(`unknown domain ${id}; known: lean`);
+  // A run with no set named is the smallest one ('main' is the Lean default the harness fills in).
+  if (id === 'code') return codeDomain(o.problems && o.problems !== 'main' ? o.problems : 'tiny') as unknown as Domain;
+  throw new Error(`unknown domain ${id}; known: lean, code`);
 }
