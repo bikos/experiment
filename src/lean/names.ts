@@ -10,7 +10,7 @@ export const EXPERIMENT_NAMES: Record<string, string> = {
   'lean-m3-off': 'Labs choose, knowledge reward off: α 1, 0.8, 0.2 × 10 runs, $0.15 a lab (Nov 9)',
   'deep-fermat-choose-1': "Does credit flowing back make labs share on Fermat? Labs choose: α 1 against α 0.2, nothing public unless a lab publishes it, 5 runs each, 4 labs, $0.80 a lab, 100 rounds (Nov 25)",
   'qr-choose-1': "Does credit flowing back make labs share on quadratic reciprocity? Labs choose, α 1 vs α 0.2, one run each, 4 labs, $2 a lab, 300 rounds, small-lemma prompt (Nov 26)",
-  'test-qrm2-haiku-1': "Test: quadratic reciprocity with ten milestones posted as targets; traditional, shared library, OSO α 0.2, one run each, 4 Claude Haiku labs, same work budget a lab (Nov 30)",
+  'test-qrm2-haiku-1': "Quadratic reciprocity with milestones, Claude Haiku labs (test): ten steps of the proof posted as targets; traditional, shared library, OSO α 0.2, one run each, 4 Claude Haiku labs, same work budget a lab (Nov 30)",
   'qr-4': "Stopped: quadratic reciprocity with fair prompts and free searches; traditional, shared library, OSO α 0.2, one run each, 4 labs, $1 a lab. No reward ever paid, so not a test of OSO (Nov 28)",
   'qr-3': "Old, stopped: quadratic reciprocity with fair prompts, but searches counted against the labs' money, so shared and OSO turns still cost more (Nov 27)",
   'qr-2': "Old, stopped: quadratic reciprocity, first try at fair prompts. Duplicates wasted shared and OSO turns; replaced by the current run (Nov 27)",
