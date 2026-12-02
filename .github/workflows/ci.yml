@@ -3,6 +3,7 @@ on:
   push:
     branches: [master]
   pull_request:
+  workflow_dispatch:
 jobs:
   # Files that must never be public: secrets, run transcripts, and the hidden answers of a problem set
   # (labs must not be able to find the reference proofs or the hidden step map). See CONTRIBUTING.md.
