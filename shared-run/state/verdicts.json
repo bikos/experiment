@@ -366,5 +366,15 @@
   "target": "1052.even_of_isUnitaryPerfect",
   "id": "L32",
   "errors": []
+ },
+ {
+  "at": "2026-12-02T04:46:41.520Z",
+  "lab": "bikos",
+  "pr": 38,
+  "ok": true,
+  "kind": "target",
+  "target": "23.variants.n1",
+  "id": "L33",
+  "errors": []
  }
 ]
