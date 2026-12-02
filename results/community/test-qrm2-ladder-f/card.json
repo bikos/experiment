@@ -1,0 +1,49 @@
+{
+ "id": "test-qrm2-ladder-f",
+ "kind": "race",
+ "date": "2026-12-01",
+ "title": "Societies compared: targets proved for the money (test-qrm2-ladder-f)",
+ "ranAt": "2026-11-30T23:45:43.838Z",
+ "design": {
+  "question": "For the same agents, checker and money, does a community prove more targets when value flows back (OSO) than when results are only shared, or kept private until a target is proved?",
+  "compare": "Shared library, OSO, α 0.2",
+  "fixed": "the same 4 agents (the single agent: the first, with all the money), $1.00 in all, Lean checks every proof",
+  "measure": "targets proved by the end of a run, of 11; money to reach 2 targets is shown beside it",
+  "better": "higher",
+  "runs": "1 run per setup, not paired"
+ },
+ "answer": "One run each, no verdict yet. OSO, α 0.2 proved 3.00 targets of 11 a run; Shared library 7.00. Difference: -4.00.",
+ "table": [
+  {
+   "society": "Shared library",
+   "OSO parameters": "public at once · α 1 · m 0 · m_bit 0 · f 0",
+   "targets proved": "7.00 ± 0.00 of 11",
+   "money to 2 targets": "$0.06 (1 of 1 got there)",
+   "spent": "$1.00",
+   "lemmas proved": "207.00",
+   "built on another lab": "139.00",
+   "lemmas proved twice": "10.00",
+   "targets proved twice": "5.00"
+  },
+  {
+   "society": "OSO, α 0.2",
+   "OSO parameters": "public at once · α 0.2 · m 0 · m_bit 0 · f 0",
+   "targets proved": "3.00 ± 0.00 of 11",
+   "money to 2 targets": "$0.05 (1 of 1 got there)",
+   "spent": "$1.00",
+   "lemmas proved": "242.00",
+   "built on another lab": "169.00",
+   "lemmas proved twice": "30.00",
+   "targets proved twice": "0.00"
+  }
+ ],
+ "caveats": [
+  "Labs could not stop early: each worked until its money or the rounds ran out, so setups are compared at the same money spent.",
+  "Rewards differ from the current simulation model: the knowledge reward is off (the simulation pays 1 per new bit since v5): Lean has no agreed measure of a result's new knowledge yet, see docs/design.md; value flowing back is split by the lines each parent saves (its own proof's length in symbols), a stand-in for the work it saves (1/p) in the simulation.",
+  "Table values are mean ± standard deviation over runs. Above: means with 95% ranges (Student t), and differences between setups with their 95% ranges; runs are not paired.",
+  "Money in the results is tokens at a fixed reference price per model (src/lean/prices.ts), not what the provider charged on the day, so runs on different days compare. The cost below is what was charged."
+ ],
+ "cost": "$2.00 as charged",
+ "page": "results/community/test-qrm2-ladder-f/summary.md",
+ "chart": "results/community/test-qrm2-ladder-f/figures/progress.svg"
+}

@@ -11,7 +11,7 @@ import { RESULTS_DIR } from '../paths.ts';
 import { domainFor } from '../domain.ts';
 import { experimentName } from './names.ts';
 
-export interface Society { /** A dash pattern for its line, so the grey baselines stay apart. */ dash?: string; /** What labs are told to aim for ('prove': no rewards mentioned or shown). */ aim?: 'prove'; /** Earnings not shown to the labs (the rules still are). */ hidden?: boolean; /** Planner rules: no strategy advice and no failure reports for the planner. */ plain?: boolean; /** Labs choose what to publish, with the knowledge reward by proof size (roadmap M3). */ choose?: boolean; /** With `choose`: 'off' pays no reward for publishing, so keeping a result costs nothing. */ knowledge?: 'off' | 'flat-mint'; name: string; /** The setup in OSO settings: when others see a result, α, who decides the work. */ rules: Rules; alpha?: number; /** One lab with everyone's budget. */ single?: boolean; colour: string; slot: 1 | 2 | 3 }
+export interface Society { /** A dash pattern for its line, so the grey baselines stay apart. */ dash?: string; /** What labs are told to aim for ('prove': no rewards mentioned or shown). */ aim?: 'prove'; /** Earnings not shown to the labs (the rules still are). */ hidden?: boolean; /** Money follows earnings in this setup (the share f released by recent earnings); unset: the run's setting. */ follow?: number; /** Planner rules: no strategy advice and no failure reports for the planner. */ plain?: boolean; /** Labs choose what to publish, with the knowledge reward by proof size (roadmap M3). */ choose?: boolean; /** With `choose`: 'off' pays no reward for publishing, so keeping a result costs nothing. */ knowledge?: 'off' | 'flat-mint'; name: string; /** The setup in OSO settings: when others see a result, α, who decides the work. */ rules: Rules; alpha?: number; /** One lab with everyone's budget. */ single?: boolean; colour: string; slot: 1 | 2 | 3 }
 
 /** OSO is orange, traditional blue; the baselines are greys. */
 export const SOCIETIES: Record<string, Society> = {
@@ -31,6 +31,9 @@ export const SOCIETIES: Record<string, Society> = {
   // earnings in its prompts; and OSO α 0.2 with its rules stated but each lab's earnings not shown.
   'shared-prove': { name: 'Shared library, told to prove', rules: 'shared', aim: 'prove', colour: '#a3a19a', slot: 3, dash: '6 4' },
   'oso-0.2-hidden': { name: 'OSO, α 0.2, earnings hidden', rules: 'oso', alpha: 0.2, hidden: true, colour: '#c4501f', slot: 2, dash: '6 4' },
+  // B3: earnings buy compute. Half of each round's money split equally, half by recent earnings (f 0.5).
+  'shared-follow': { name: 'Shared library, money follows earnings', rules: 'shared', follow: 0.5, colour: '#8f8d86', slot: 3, dash: '2 3' },
+  'oso-0.2-follow': { name: 'OSO, α 0.2, money follows earnings', rules: 'oso', alpha: 0.2, follow: 0.5, colour: '#a8401a', slot: 2, dash: '2 3' },
   // Labs choose what to publish (roadmap M3); knowledge reward by proof size. α 1: nothing flows back.
   'choose-1': { name: 'Labs choose, α 1', rules: 'oso', alpha: 1, choose: true, colour: '#33322f', slot: 3 },
   'choose-0.8': { name: 'Labs choose, α 0.8', rules: 'oso', alpha: 0.8, choose: true, colour: '#eb6834', slot: 2 },
@@ -67,7 +70,7 @@ export function osoLabel(name: string, o: CommunityOptions) {
 export function societyOptions(key: string, base: CommunityOptions): CommunityOptions {
   const s = SOCIETIES[key];
   if (!s) throw new Error(`unknown society ${key}; known: ${Object.keys(SOCIETIES).join(', ')}`);
-  const o: CommunityOptions = { ...base, rules: s.rules, alpha: s.alpha ?? base.alpha, ...(s.plain ? { plainPlanner: true } : {}), ...(s.aim ? { aim: s.aim } : {}), ...(s.hidden ? { earningsShown: false } : {}), ...(s.choose ? { publishing: 'choose' as const, knowledge: s.knowledge ?? ('proof-size' as const) } : s.knowledge ? { knowledge: s.knowledge } : {}) };
+  const o: CommunityOptions = { ...base, rules: s.rules, alpha: s.alpha ?? base.alpha, ...(s.plain ? { plainPlanner: true } : {}), ...(s.aim ? { aim: s.aim } : {}), ...(s.hidden ? { earningsShown: false } : {}), ...(s.follow !== undefined ? { follow: s.follow } : {}), ...(s.choose ? { publishing: 'choose' as const, knowledge: s.knowledge ?? ('proof-size' as const) } : s.knowledge ? { knowledge: s.knowledge } : {}) };
   if (!s.single) return o;
   const one = <T>(xs?: T[]) => (xs ? xs.slice(0, 1) : undefined);
   // One action per round: the single agent gets as many rounds as all the labs' actions, so money is the only limit.
@@ -212,7 +215,11 @@ export function writeSocieties(id: string, runs: SocietyRun[], k: number, note =
   // Runs are not paired (model calls cannot be replayed with the same luck).
   const rest = rows.filter((r) => !r.key.startsWith('oso'));
   const base = rest.find((r) => r.key === 'shared') ?? [...rest].sort((a, b) => mean(b.got) - mean(a.got))[0];
+  // A setup where money follows earnings is compared with the shared library funded the same way, when that ran:
+  // against the plain shared library the difference would mix flow-back with the funding rule.
+  const baseOf = (r: (typeof rows)[number]) => (SOCIETIES[r.key].follow !== undefined ? rest.find((b) => SOCIETIES[b.key].rules === 'shared' && SOCIETIES[b.key].follow === SOCIETIES[r.key].follow) : undefined) ?? base;
   const verdict = (r: (typeof rows)[number]) => {
+    const base = baseOf(r);
     return `${SOCIETIES[r.key].name} proved ${range(r.got)} targets of ${nTargets} a run; ${SOCIETIES[base.key].name} ${range(base.got)}. Difference: ${diff(r.got, base.got)}.`;
   };
   // Labs choosing what to publish (roadmap M3), with or without the knowledge reward: the main measure is the

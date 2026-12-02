@@ -1,0 +1,103 @@
+{
+ "id": "test-qrm2-ladder-f",
+ "k": 2,
+ "counted": [
+  "M1",
+  "M2",
+  "M3",
+  "M6",
+  "M4",
+  "M5",
+  "M7",
+  "M8",
+  "M9",
+  "M10",
+  "Q1"
+ ],
+ "runs": [
+  {
+   "society": "shared",
+   "rep": 1,
+   "runId": "test-qrm2-ladder-f-r1-shared",
+   "stats": {
+    "rules": "shared",
+    "targetsSolved": 7,
+    "countedSolved": 7,
+    "counted": 11,
+    "conjecturesProved": 0,
+    "sharedAtOnce": 1,
+    "sharedOfChosen": null,
+    "chosen": 0,
+    "chosenShared": 0,
+    "noChoice": 0,
+    "lemmaSize": 46.90952380952381,
+    "citedLater": 111,
+    "builtOnOthers": 139,
+    "deepestTarget": 11,
+    "value": 8064,
+    "spent": 1.0017504239999995,
+    "budget": 1,
+    "actions": 295,
+    "lemmasAccepted": 207,
+    "lemmasDuplicate": 10,
+    "targetsDuplicate": 5,
+    "replies": 770,
+    "repliesCutOff": 16,
+    "errors": 0,
+    "trivial": 3,
+    "failed": 63,
+    "plansUnusable": 0,
+    "published": 217,
+    "neverPublished": 5,
+    "earnings": [
+     0,
+     5504,
+     0,
+     2560
+    ]
+   }
+  },
+  {
+   "society": "oso-0.2",
+   "rep": 1,
+   "runId": "test-qrm2-ladder-f-r1-oso-0.2",
+   "stats": {
+    "rules": "oso",
+    "targetsSolved": 3,
+    "countedSolved": 3,
+    "counted": 11,
+    "conjecturesProved": 0,
+    "sharedAtOnce": 1,
+    "sharedOfChosen": null,
+    "chosen": 0,
+    "chosenShared": 0,
+    "noChoice": 0,
+    "lemmaSize": 40.34836065573771,
+    "citedLater": 106,
+    "builtOnOthers": 169,
+    "deepestTarget": 9,
+    "value": 1408,
+    "spent": 1.0019373599999999,
+    "budget": 1,
+    "actions": 402,
+    "lemmasAccepted": 242,
+    "lemmasDuplicate": 30,
+    "targetsDuplicate": 0,
+    "replies": 1242,
+    "repliesCutOff": 8,
+    "errors": 0,
+    "trivial": 2,
+    "failed": 125,
+    "plansUnusable": 0,
+    "published": 247,
+    "neverPublished": 0,
+    "earnings": [
+     97.36815202682682,
+     360.2461160218635,
+     773.993351160769,
+     176.39238079054053
+    ]
+   }
+  }
+ ]
+}

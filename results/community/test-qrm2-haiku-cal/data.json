@@ -1,0 +1,61 @@
+{
+ "id": "test-qrm2-haiku-cal",
+ "k": 2,
+ "counted": [
+  "M1",
+  "M2",
+  "M3",
+  "M6",
+  "M4",
+  "M5",
+  "M7",
+  "M8",
+  "M9",
+  "M10",
+  "Q1"
+ ],
+ "runs": [
+  {
+   "society": "traditional",
+   "rep": 1,
+   "runId": "test-qrm2-haiku-cal-r1-traditional",
+   "stats": {
+    "rules": "traditional",
+    "targetsSolved": 2,
+    "countedSolved": 2,
+    "counted": 11,
+    "conjecturesProved": 0,
+    "sharedAtOnce": 0,
+    "sharedOfChosen": null,
+    "chosen": 0,
+    "chosenShared": 0,
+    "noChoice": 0,
+    "lemmaSize": 41.526315789473685,
+    "citedLater": 29,
+    "builtOnOthers": 5,
+    "deepestTarget": 9,
+    "value": 1152,
+    "spent": 0.22488765000000002,
+    "budget": 4,
+    "actions": 80,
+    "lemmasAccepted": 74,
+    "lemmasDuplicate": 23,
+    "targetsDuplicate": 1,
+    "replies": 103,
+    "repliesCutOff": 0,
+    "errors": 0,
+    "trivial": 2,
+    "failed": 1,
+    "plansUnusable": 0,
+    "published": 18,
+    "neverPublished": 61,
+    "earnings": [
+     0,
+     128,
+     0,
+     1024
+    ]
+   }
+  }
+ ]
+}

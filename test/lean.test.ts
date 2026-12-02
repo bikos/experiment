@@ -574,3 +574,23 @@ test('shown library: half the newest, half related to the lab\'s last tries, in 
   assert.ok(shown.includes('wilson_prod'));
   assert.equal(shown.length, 4);
 });
+
+test('stuck note: a target that keeps failing is named in the prompt with the checker\'s last answer', async () => {
+  const { Community } = await import('../src/lean/community.ts');
+  const opts = { rules: 'shared' as const, agents: ['a', 'b'], budget: 1, rounds: 9, repairs: 0, alpha: 1, mint: 0, effort: 'low' as const, knowledge: 'off' as const, stuckNote: 3 };
+  const com = new Community(opts);
+  const id = com.targets[0].publicId;
+  const fail = (agent: number, round: number) => com.actions.push({ round, agent, model: 'a', kind: 'target', target: id, ok: false, turns: 1, usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }, spentAfter: 0, t: 0, transcript: [{ text: '', proof: ':= by simp', errors: [`unsolved goals\n⊢ step ${round}`] }] } as never);
+  fail(0, 1); fail(1, 1);
+  assert.doesNotMatch(com.turnPrompt(0, 2), /Stuck:/, 'two failures are not yet stuck');
+  fail(0, 2);
+  // Public at once: lab 2 sees the tries of both labs, and the last answer in full.
+  assert.match(com.turnPrompt(1, 3), new RegExp(`Stuck:\\n${id} has been tried 3 times by the labs together and has failed every time\\. The last try ended with:\\n\`\`\`\\nunsolved goals\\n⊢ step 2`));
+  // Private results: a lab counts only its own tries (lab 1 has two, lab 2 one).
+  const alone = new Community({ ...opts, rules: 'traditional', stuckNote: 2 });
+  alone.actions.push(...com.actions);
+  assert.match(alone.turnPrompt(0, 3), /Stuck:/); assert.doesNotMatch(alone.turnPrompt(1, 3), /Stuck:/);
+  // Unset: no note, as before.
+  const off = new Community({ ...opts, stuckNote: undefined }); off.actions.push(...com.actions);
+  assert.doesNotMatch(off.turnPrompt(0, 3), /Stuck:/);
+});

@@ -138,6 +138,12 @@ export interface CommunityOptions {
   librarySearch?: number;
   /** With librarySearch: half the shown results are the newest, half the ones most related to the lab's last tries. */
   relatedLemmas?: boolean;
+  /** A posted target that has failed this many times with no success gets a note in the turn's prompt: how often it
+   *  failed and what the checker said last, in full (the list of recent failures shows only its first words). In
+   *  test-qrm2-haiku-2 (2026-11-30) four labs made 39 short tries at one target over 60 rounds, each ending on the same
+   *  unsolved goal. Counted over the tries the lab can see: every lab's where results are public at once, else its own.
+   *  Unset: no note, as in every run before 2026-12-01. */
+  stuckNote?: number;
   /** A lemma already in the library the lab can cite does not end the turn: the lab is told its name and tries again
    *  (up to 2 times a turn, no repair used). Unset: the turn ends, as before 2026-11-27. */
   retryDuplicates?: boolean;
@@ -434,6 +440,21 @@ ${o.librarySearch ? `- To find library results not shown, reply with only the li
     return `Recent failed tries${atOnce(this.opts.rules) ? ' (all labs)' : ' (yours)'}, newest first:\n${tries.join('\n')}${empty ? `\n- in the last 10 rounds, ${empty} turn${empty > 1 ? 's' : ''} gave no answer: every reply ran out of length` : ''}\n\n`;
   }
 
+  /** Targets tried again and again with no success, as lab i sees them (opts.stuckNote), with the checker's last answer. */
+  stuckFor(i: number): string {
+    const n = this.opts.stuckNote ?? 0;
+    if (!n) return '';
+    const mine = atOnce(this.opts.rules) ? 'by the labs together' : 'by you';
+    const notes = this.targets.filter((t) => { const s = this.solved(t.publicId); return !(s && (s.author === i || (s.public && this.opts.rules !== 'independent'))); }).flatMap((t) => {
+      const tries = this.actions.filter((a) => a.kind === 'target' && a.target === t.publicId && !a.ok && (atOnce(this.opts.rules) || a.agent === i));
+      if (tries.length < n) return [];
+      const last = (tries.at(-1)!.transcript?.at(-1)?.errors ?? []).join('\n').trim();
+      return [`${t.publicId} has been tried ${tries.length} times ${mine} and has failed every time.${last ? ` The last try ended with:\n\`\`\`\n${last.slice(0, 900)}\n\`\`\`` : ''}`];
+    });
+    if (!notes.length) return '';
+    return `Stuck:\n${notes.join('\n')}\nAnother try of the same kind is likely to end the same way. Work out what is missing, and prove that as a lemma first, or take a different route.\n\n`;
+  }
+
   /** The part of the library a turn's prompt shows (librarySearch): the newest n, or with relatedLemmas the newest n/2
    *  and the n/2 most related to the lab's last 3 tries (by the same word search as ACTION: search), in library order. */
   shownLibrary(i: number, lib: Entry[], n: number) {
@@ -469,7 +490,7 @@ ${o.librarySearch ? `- To find library results not shown, reply with only the li
 Posted targets:
 ${targets.join('\n')}
 
-${conj.length ? `Posted conjectures:\n${conj.join('\n')}\n\n` : ''}${this.failuresFor(i)}Library you can cite:
+${conj.length ? `Posted conjectures:\n${conj.join('\n')}\n\n` : ''}${this.stuckFor(i)}${this.failuresFor(i)}Library you can cite:
 ${lib.length ? '```' + this.domain.fence + '\n' + shown.map(fmt).join('\n') + '\n```' : '(empty)'}${shown.length < lib.length ? `\n${shown.length} of ${lib.length} shown (${this.opts.relatedLemmas ? 'the newest, and those related to your recent tries' : 'the newest'}). You can cite any library result by name; to find others, reply ACTION: search <words>.` : ''}
 ${this.plans[i] ? `\nYour assignment from the planner this round:\n${this.plans[i]}\n` : ''}
 Take one action.`;
