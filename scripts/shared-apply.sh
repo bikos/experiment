@@ -9,6 +9,19 @@ set -e
 repo=$GITHUB_REPOSITORY
 git config user.name "oso-shared-run"
 git config user.email "shared-run@users.noreply.github.com"
+# master is protected (every change by pull request, CI must pass), so verdicts go on the branch shared-run/state and
+# reach master through one pull request that merges itself when CI passes. A pull request still open from an earlier
+# run is carried on, so nothing is lost if one waits; a state branch left from a closed one is started again.
+state=shared-run/state
+git fetch -q origin master
+statepr=$(gh pr list --repo "$repo" --state open --head "$state" --json number --jq '.[0].number // empty')
+if [ -n "$statepr" ]; then
+  git fetch -q origin "$state"
+  git checkout -q -B "$state" "origin/$state"
+  git merge -q --no-edit origin/master
+else
+  git checkout -q -B "$state" origin/master
+fi
 gh run list --repo "$repo" --workflow "Shared run check" --event pull_request --status success --limit 100 \
   --json databaseId,headSha,createdAt --jq 'sort_by(.createdAt) | .[] | "\(.databaseId) \(.headSha)"' |
 while read -r run head; do
@@ -23,16 +36,23 @@ while read -r run head; do
   gh api "repos/$repo/pulls/$pr/files" --paginate --jq '.[] | select(.filename | startswith("shared-run/submissions/")) | .filename' | while read -r f; do
     gh api "repos/$repo/contents/$f?ref=$head" --jq .content | base64 -d > "$work/prfiles/$(basename "$f")" || true
   done
-  git pull -q --rebase origin master
   # One bad pull request must not block the others: skip it, and the next run tries it again.
   node scripts/shared.ts apply "$work/verdicts.json" --lab "$lab" --pr "$pr" --pr-at "$opened" --files "$work/prfiles" || { echo "could not record #$pr"; git checkout -q -- shared-run/state; continue; }
   node -e '
     const v = require(process.argv[1]);
     const lines = v.map((x) => x.ok ? `PASS ${x.file.split("/").pop()}${x.uses.length ? ` (builds on ${x.uses.join(", ")})` : ""}` : `FAIL ${x.file.split("/").pop()}\n\n\`\`\`\n${x.errors.join("\n").slice(0, 3000)}\n\`\`\``);
-    require("fs").writeFileSync(process.argv[2], `**Shared run checker**\n\n${lines.join("\n\n")}\n\nPassing proofs are now in the public library (shared-run/state/library.json); credit is on https://www.oso.network/shared.html. This pull request is closed either way: the library keeps the record.`);' "$work/verdicts.json" "$work/comment.md"
+    require("fs").writeFileSync(process.argv[2], `**Shared run checker**\n\n${lines.join("\n\n")}\n\nPassing proofs go into the public library (shared-run/state/library.json) within a few minutes; credit is on https://www.oso.network/shared.html. This pull request is closed either way: the library keeps the record.`);' "$work/verdicts.json" "$work/comment.md"
   git add shared-run/state
   git commit -q -m "Shared run: verdict for #$pr by $lab" || echo "nothing to commit"
-  git push -q origin master
   gh pr comment "$pr" --repo "$repo" --body-file "$work/comment.md"
   gh pr close "$pr" --repo "$repo"
 done
+# Send the verdicts to master: one pull request, merged automatically once CI passes. CI is started by hand because
+# a pull request opened with the workflow's own token starts no workflows (a manual start is the exception).
+if [ "$(git rev-list --count origin/master..HEAD)" -gt 0 ]; then
+  git push -q --force origin "$state"
+  [ -n "$statepr" ] || statepr=$(gh pr create --repo "$repo" --base master --head "$state" \
+    --title "Shared run: verdicts" --body "Verdicts recorded by the shared-run checker (scripts/shared-apply.sh). Merges itself when CI passes." | grep -o '[0-9]*$')
+  gh pr merge "$statepr" --repo "$repo" --auto --merge || echo "could not turn on auto-merge for #$statepr"
+  gh workflow run CI --repo "$repo" --ref "$state"
+fi
