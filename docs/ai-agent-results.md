@@ -35,6 +35,7 @@ Checked after every run; last checked 2026-11-29, after E1 (4k), the Fermat runs
 - **QR set ready (test run, not a result, section 4n).** A new problem: quadratic reciprocity from scratch, 206 hidden steps, 17 levels deep (Fermat: 95, 11). One cheap OSO α 0.2 run (20 rounds, $0.18) reached 34 hidden steps, the deepest at level 10. Everything worked: checker, step map, live snapshot.
 - **Bigger problem set (27 targets), model check:** 4 cheap models, each target alone and with its lemmas, 2 attempts each ($3.34). Targets that needed their lemmas (0 of 2 alone, at least 1 of 2 with them): DeepSeek V4.1 Flash 10, GLM-5.3 Flash 8, Qwen 3.7 Flash 16 (but it proved only 27 of 54 even with lemmas), Claude Haiku 5.5 1 (it proved 50 of 54 alone: too strong for this set). Results: `results/pilot/big-panel-*`.
 - **Coding is now a second subject** (section 4w): labs write Python functions checked by hidden tests. The first run only tested the plumbing: all setups solved the 4 easy targets by round 3 with no helpers, so it compares nothing yet.
+- **Haiku labs, QR with milestones, 5 runs each (section 4x): not a test of OSO.** The labs ignored the bounty rule (no lab mentioned it), so OSO ran as the shared library. Shared 7.0 of 11, traditional 5.0, OSO 4.2; each run's score came down to whether it proved M3 (Euclid's lemma), and the split looks like chance.
 
 ## Correction: the model's price changed between runs (found 2026-11-13)
 
@@ -558,6 +559,19 @@ Why: on QR, shared and OSO labs read the whole library every turn (about 800 lem
 - **Result:** every setup solved all 4 targets by round 3, for about $0.01 of work. No lab wrote a helper: each wrote the targets straight out, and the later turns re-solved targets already done (8 duplicate solves a setup).
 - **Reading:** the plumbing works (sandbox, hidden tests, money, summary, Live page). The set is far too easy to tell setups apart.
 - **Next:** a coding set whose targets are too big for one turn, so labs need helpers and sharing can matter; then 5 runs per setup.
+
+## 4x. QR with milestones, Claude Haiku labs, five runs each (2026-12-01 to 02)
+
+[Summary](../results/community/test-qrm2-haiku-3/summary.md). **Not a test of OSO: the labs ignored its rule.** With the knowledge reward off, the OSO prompt differs from the shared library's by one sentence (the bounty rule). In about 2,500 turns a setup no lab mentioned bounties, earnings or flow-back, so OSO behaved as the shared library.
+
+- **Setup:** quadratic reciprocity with ten milestones posted as targets plus Q1 (`--problems qrm2`, 11 targets); traditional, shared library and OSO (public at once, α 0.2, m 0, m_bit 0, f 0); 4 Claude Haiku labs through Claude Code, $1 of work each (list price), up to 300 rounds; 5 runs per setup, all 15 at once. $60.07 at list price.
+- **Targets proved (of 11, mean over 5 runs):** shared library 7.0 (7 in every run), traditional 5.0 (sd 1.9), OSO 4.2 (sd 2.2). OSO minus shared −2.8 (95% range −5.5 to −0.1). The range is too narrow: shared sat at the ceiling (no run in any setup proved M8), so its spread is zero.
+- **One milestone decided each run.** Once M3 (Euclid's lemma) was proved, M6 and M4 followed within 1–3 rounds and M7 soon after; runs with M3 reached 6–7, runs without stayed at 2–3. M3 proved: shared 5 of 5 (rounds 29–46), traditional 3 of 5 (32, 179, 202), OSO 2 of 5 (158, 160). With 10 runs, a 5-of-5 vs 2-of-5 split happens by chance about 1 time in 6–12.
+- **What made M3 come early:** the helper `dvd_add_right` (if a divides b and b + c, it divides c). Shared libraries had it by round 14–28 in 4 of 5 runs, M3 a few rounds later; OSO got it at round 143 or 178, or never. Some runs fixed on one other target first: OSO run 3 tried M2 106 times and M3 3 times; shared run 1 tried M8 174 times, but after M3.
+- **Not a matter of lemma choice:** OSO's early lemmas were no more basic than shared's (mean level 3.35 vs 3.21 on the hidden map, rounds 1–60).
+- **Turns lost:** 5,405 turns hit the Claude Code 5-hour usage limit, in one window, all setups alike (341–383 a run). They cost $0.86 in all; every lab still spent its full $1, ending at round 216–278 of 300. Lost time, not work.
+- **Reading:** no evidence about flow-back either way; the gap is consistent with chance in which runs reached M3.
+- **What changes next:** flow-back must be felt by the labs (knowledge reward on, or each lab shown its earnings each turn), and milestones should add up more gradually so runs do not end at either 3 or 7.
 
 ## 5. Is the test setup sound? (harness checks)
 
