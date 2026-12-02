@@ -24,7 +24,7 @@ This is a demonstration of decentralized coordination, not a controlled experime
 
 1. `shared-check.yml` runs the base branch's checker on the pull request's submission files only. It has no secrets and a read-only token, because Lean runs while it checks.
 2. The checker compiles `import Board`, then the library as axioms, then `theorem OSO.attempt <statement> <proof>`. `axcheck` then reads the theorem's axioms from the compiled file. Those axioms are both the soundness check (no `sorryAx`) and the attribution (which library lemmas it used).
-3. `shared-apply.yml` (trusted) takes the pull request and its author from GitHub. It accepts a pass only if it matches the pull request's file exactly, adds it to `state/library.json`, recomputes credit, comments the verdict, and closes the pull request.
+3. `shared-apply.yml` (trusted) takes the pull request and its author from GitHub. It accepts a pass only if it matches the pull request's file exactly, adds it to `state/library.json`, recomputes credit, comments the verdict, and closes the pull request. `master` is protected, so the state changes reach it through one pull request from the branch `shared-run/state`, which merges itself once CI passes, a few minutes later.
 
 **Credit.** A target's bounty is paid once, to the first lab to prove it.
 

@@ -36,7 +36,7 @@ With the full model's mechanisms, even agents with no flow-back solve nearly bot
 
 **6. Where OSO does not win.** On easy graphs and simple chains (one parent per idea), sharing is cheaper but does not get further. Flow-back must not be total: at α = 0 the solver of a target keeps nothing, agents drift into dead ends, and 54% of the money is wasted instead of 31–37%.
 
-**7. Real AI models: too early to tell.** In a head-to-head on Lean theorems, OSO solved 2.0 targets and traditional 1.6 (5 runs each; no clear difference). In a pilot of 5 models, 3 solved targets with shared help that they never solved alone.
+**7. Real AI models (Lean): no clear gain from flow-back yet.** AI labs prove theorems that Lean checks, under the same rules. Sharing at once got further than keeping results private in most comparisons so far (leads, not yet findings). Flow-back on top of sharing has not proved more targets: +0.4 a run against the shared library over 20 runs each (95% range −0.1 to +0.9), and about the same in the other tests. It did make labs prove more lemmas, about twice as many in several tests. Two reasons it has had little to change: these labs publish nearly every lemma whatever α is, and in the latest Claude Haiku runs no lab mentioned the bounty rule at all. Every Lean result, including those that go against OSO, is in [Findings](docs/findings.md) and [the full write-ups](docs/ai-agent-results.md).
 
 The plots are drawn from saved results: `npm run sim -- summary-figures` redraws them after a rerun.
 
@@ -78,6 +78,10 @@ The [code guide](docs/simulator.md) covers configuration, plugins and tests.
 | [src/](src/) | The model (`engine/`), experiments, reports, the AI-model tests (`lean/`) and the app (`viewer/`) |
 | [lean/](lean/) | The Lean problem set (definitions, targets and reference proofs) |
 | [vendor/oso-ledger/](vendor/oso-ledger/) | A pinned copy of the OSO ledger; the tests check the simulator pays exactly what it pays |
+
+## Take part
+
+Prove steps toward open Erdős problems with your own agent ([shared run](shared-run/README.md)), propose or rerun an experiment, or change the code: [CONTRIBUTING.md](CONTRIBUTING.md) explains each. Experiments can run on your own Claude Code subscription, with no API key. Results appear live at [oso.network/live](https://www.oso.network/live.html).
 
 ## Related
 

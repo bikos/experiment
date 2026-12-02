@@ -3,7 +3,22 @@ on:
   push:
     branches: [master]
   pull_request:
+  workflow_dispatch:
 jobs:
+  # Files that must never be public: secrets, run transcripts, and the hidden answers of a problem set
+  # (labs must not be able to find the reference proofs or the hidden step map). See CONTRIBUTING.md.
+  private-files:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: No private files in the repository
+        run: |
+          found=$(git ls-files | grep -E '(^|/)\.env$|^lean/Reference/QR[^/]*\.lean$|^lean/reference-dag-qr[^/]*\.md$|^lean/runs/' || true)
+          if [ -n "$found" ]; then
+            echo "These files must not be committed (see CONTRIBUTING.md):"
+            echo "$found"
+            exit 1
+          fi
   test:
     runs-on: ubuntu-latest
     steps:
