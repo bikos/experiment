@@ -196,7 +196,12 @@ ${o.conjectureBounty !== undefined ? `- To solve a posted conjecture, start your
 
     referenceWork: (task, names) => {
       let source = whole(task.short, { signature: task.signature, proof: task.reference });
-      for (const [short, name] of names) if (name !== short) source = source.replace(new RegExp(`(?<![\\w.])${short}(?=\\s*\\()`, 'g'), name);
+      // Calls anywhere, and in the code itself also a function handed on by name (in a table of parsers, or as an argument).
+      const inCode = (f: (code: string) => string) => source.replace(/("{3}[\s\S]*?"{3}|'{3}[\s\S]*?'{3}|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|#[^\n]*)|([^"'#]+)/g, (_m, text: string | undefined, code: string | undefined) => text ?? f(code ?? ''));
+      for (const [short, name] of names) if (name !== short) {
+        source = source.replace(new RegExp(`(?<![\\w.])${short}(?=\\s*\\()`, 'g'), name);
+        source = inCode((code) => code.replace(new RegExp(`(?<![\\w.])${short}(?!\\w)`, 'g'), name));
+      }
       return source;
     },
     writtenCode: (_task, work) => work,
