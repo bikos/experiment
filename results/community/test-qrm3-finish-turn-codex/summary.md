@@ -1,10 +1,12 @@
-# Societies compared: targets proved for the money (test-qrm3-finish-turn-codex)
+# The same check with GPT-6 Luna labs through the Codex login: four setups with money following earnings (f 0.5), 4 labs, $0.18 a lab, 60 rounds, one run each (Dec 3)
 
 **Question:** For the same agents, checker and money, does a community prove more targets when value flows back (OSO) than when results are only shared, or kept private until a target is proved?
 
-**Answer:** One run each, no verdict yet. OSO, α 0.8 proved 0.00 targets of 14 a run; Shared library 0.00. Difference: 0.00. OSO, α 0.2 proved 0.00 targets of 14 a run; Shared library 0.00. Difference: 0.00.
+**Answer:** Passed, but a weak test: GPT-6 Luna proved no target in any setup, so nothing was earned, every lab got the same money, and money was rarely tight. No turn was cut short by round funding in 960 turns; all 815 refused first tries got another try (113 then accepted). One lab ended $0.0025 over its money; all four audits balance (with nothing paid out); one turn failed because the lab tried to use a tool. The Haiku check (test-qrm3-finish-turn-haiku) is the real test.
 
-![Societies compared: targets proved for the money (test-qrm3-finish-turn-codex)](figures/progress.svg)
+**The numbers as first written:** One run each, no verdict yet. OSO, α 0.8 proved 0.00 targets of 14 a run; Shared library 0.00. Difference: 0.00. OSO, α 0.2 proved 0.00 targets of 14 a run; Shared library 0.00. Difference: 0.00.
+
+![The same check with GPT-6 Luna labs through the Codex login: four setups with money following earnings (f 0.5), 4 labs, $0.18 a lab, 60 rounds, one run each (Dec 3)](figures/progress.svg)
 
 | society | OSO parameters | targets proved | money to 2 targets | spent | lemmas proved | built on another lab | lemmas proved twice | targets proved twice |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
