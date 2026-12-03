@@ -66,6 +66,9 @@ const setups = sources.map(({ key, from, repeats, earlier }) => {
     const inCombo = new Set(Object.values(combos).flat());
     let spent = 0;
     const targets: string[] = [], steps: [number, number][] = [[0, 0]], lsteps: [number, number][] = [[0, 0]];
+    // Coding: progress on targets not yet solved. For each target, the largest share of its hidden tests any try in
+    // the run has passed (a solved target counts 1), summed over the targets.
+    const best: Record<string, number> = {}, tests: [number, number][] = [[0, 0]];
     // For the round-by-round view: the round each target was first proved, money spent by the end of each round,
     // and every attempt at a target (round, accepted or not).
     const provedAt: Record<string, number> = {}, spentBy: number[] = [];
@@ -94,6 +97,8 @@ const setups = sources.map(({ key, from, repeats, earlier }) => {
         }
       }
       if (a.kind === 'target' && a.target) {
+        const share = a.ok ? 1 : Math.max(0, ...(a.transcript ?? []).flatMap((t) => (t.errors ?? []).map((e) => { const f = /Failed (\d+) of (\d+) hidden tests/.exec(e); return f ? 1 - Number(f[1]) / Number(f[2]) : 0; })));
+        if (share > (best[a.target] ?? 0)) { best[a.target] = share; tests.push([spent, Object.values(best).reduce((x, y) => x + y, 0)]); }
         if (a.ok && provedAt[a.target] === undefined) provedAt[a.target] = a.round;
         ((tried[a.target] ??= {})[a.round] ??= [0, 0])[a.ok ? 0 : 1]++;
       }
@@ -111,7 +116,7 @@ const setups = sources.map(({ key, from, repeats, earlier }) => {
       // A run stopped by hand has no result.json; stopped.json ({ at, reason }) marks it finished where it stopped.
       rep: k + 1, status: existsSync(join(dir, 'result.json')) || existsSync(join(dir, 'stopped.json')) ? 'done' as const : 'running' as const,
       round: Math.max(0, ...actions.map((a) => a.round)), spent, targets,
-      lemmas: actions.filter((a) => a.kind === 'lemma' && a.ok).length, steps, lsteps, provedAt,
+      lemmas: actions.filter((a) => a.kind === 'lemma' && a.ok).length, steps, lsteps, tests, provedAt,
       // Coordination the harness paid for (freeCoordination: searches), not in `spent`, at the same price.
       coord: actions.reduce((x, a) => x + coordOf(a), 0),
       // What the labs built: every new result Lean accepted, who proved it and when, and the earlier results its
@@ -181,6 +186,8 @@ const snapshot = {
   problems, moneyPerRun: cap,
   // What checks a result ("Lean", or "Tests" for code): the page's feed names it.
   checker: domain.checker,
+  // The subject ('lean' or 'code'): the page picks its measures and words by it.
+  subject: domain.id,
   targets: tasks.map((t) => ({ id: t.publicId, depth: t.depth, bounty: 4 * 2 ** (t.depth - 1), area: t.area ?? '', text: domain.plain(t.publicId), statement: t.signature.replace(/\s+/g, ' ').trim() })),
   // Who the labs are and how a run goes, for the page's "About this run".
   about: first && {
@@ -208,11 +215,13 @@ const snapshot = {
       curve: started.length ? grid((m) => started.reduce((a, r) => a + at(r.steps, m), 0) / started.length) : [],
       // The same for new lemmas: the page shows it when a run has one target, so the climb toward it shows.
       lemmaCurve: started.length ? grid((m) => started.reduce((a, r) => a + at(r.lsteps, m), 0) / started.length) : [],
+      // Coding: the targets' hidden tests passed (best try of each target, summed), the same way.
+      testCurve: started.length ? grid((m) => started.reduce((a, r) => a + at(r.tests ?? [], m), 0) / started.length) : [],
       // How many runs proved each target.
       proved: Object.fromEntries(tasks.map((t) => [t.publicId, s.reps.filter((r) => r.targets.includes(t.publicId)).length])),
       // The library one run built (the first started run of this setup), for the page's graph of it.
       library: started[0]?.library ?? [],
-      reps: s.reps.map(({ steps: _, lsteps: __, library: ___, covered, combined, ...r }) => ({ ...r, combined: (combined ?? []).flatMap((k) => (idOf.has(k) ? [idOf.get(k)!] : [])), covered: Object.fromEntries(Object.entries(covered ?? {}).flatMap(([k, v]) => (idOf.has(k) ? [[idOf.get(k)!, v]] : []))) })),
+      reps: s.reps.map(({ steps: _, lsteps: __, tests: _t, library: ___, covered, combined, ...r }) => ({ ...r, combined: (combined ?? []).flatMap((k) => (idOf.has(k) ? [idOf.get(k)!] : [])), covered: Object.fromEntries(Object.entries(covered ?? {}).flatMap(([k, v]) => (idOf.has(k) ? [[idOf.get(k)!, v]] : []))) })),
       // Attempts at each target by round, over all runs: [accepted, not accepted].
       tried: s.tried,
     };
