@@ -69,7 +69,10 @@ test('coding community: stand-in labs solve every target, and value flows back t
   // Bounties 8 + 16 + 8 + 32 = 64 in both; only under OSO do the helpers' authors earn from them.
   const total = (r: typeof oso) => Math.round(r.earnings.reduce((a, b) => a + b, 0));
   assert.equal(total(shared), 64); assert.equal(total(oso), 64);
-  assert.ok(shared.earnings.some((e) => e === 0) && oso.earnings.every((e) => e > 0), `shared ${shared.earnings}, oso ${oso.earnings}`);
+  // Which lab gets which target is a race between labs acting at once; what the rules decide is what is paid for.
+  // Shared library: only bounties, so each lab's earnings are whole bounties. OSO: helpers' authors get shares too.
+  assert.ok(shared.earnings.every((e) => Number.isInteger(e)), `shared ${shared.earnings}`);
+  assert.ok(oso.earnings.every((e) => e > 0) && oso.earnings.some((e) => !Number.isInteger(Math.round(e * 1e6) / 1e6)), `oso ${oso.earnings}`);
   // The run's manifest records the coding set's own files, not Lean's.
   assert.deepEqual(Object.keys(JSON.parse(readFileSync(join(root, 'code-oso', 'manifest.json'), 'utf8')).problems.files), ['code/tiny/reference.py', 'code/tiny/tests.json', 'code/tiny/set.json', 'code/runner.py']);
 });
@@ -80,18 +83,38 @@ const langSource = (short: string) => lang.referenceWork(lang.tasks.find((t) => 
 const langLibrary = (without: string[] = []): Citable[] => lang.tasks.filter((t) => !without.includes(t.short)).map((t) => ({ name: t.name, ns: t.ns, short: t.short, signature: t.signature, work: langSource(t.short) }));
 
 test('lang set: six targets on a map with no cycles; the interpreter is the deepest', () => {
-  assert.equal(lang.tasks.length, 30);
+  assert.equal(lang.tasks.length, 48);
   assert.deepEqual(lang.tasks.filter((t) => t.posted).map((t) => `${t.publicId} ${t.short}`), ['T1 tokenize', 'T2 parse_expression', 'T3 parse_program', 'T4 check_program', 'T5 run_program', 'T6 optimize_program']);
   const depth = (s: string) => lang.tasks.find((t) => t.short === s)!.depth;
   assert.ok(depth('run_program') > depth('parse_program') && depth('parse_program') > depth('tokenize'), `depths ${lang.tasks.map((t) => `${t.short} ${t.depth}`).join(', ')}`);
-  assert.deepEqual(lang.tasks.find((t) => t.short === 'run_program')!.uses.sort(), ['lang.check_program', 'lang.exec_statements', 'lang.parse_program', 'lang.tokenize']);
+  assert.deepEqual(lang.tasks.find((t) => t.short === 'run_program')!.uses.sort(), ['lang.call_function', 'lang.check_program', 'lang.exec_statements', 'lang.parse_program', 'lang.tokenize']);
+  // A parser handed on as an argument is used, though not called there.
+  assert.ok(lang.tasks.find((t) => t.short === 'parse_statement')!.uses.includes('lang.parse_if'));
+  assert.ok(lang.tasks.find((t) => t.short === 'parse_function')!.uses.includes('lang.parse_statement'));
 });
 
 test('lang set: every reference function passes its hidden tests and its own examples', { skip: !sandbox, timeout: 120_000 }, async () => {
   for (const t of lang.tasks) {
     const lib = langLibrary([t.short]);
-    const a = await lang.checkAnswer(t, langSource(t.short), lib);
-    assert.ok(a.ok, `${t.short}: ${a.errors[0]}`);
-    assert.ok((await lang.checkWritten(lang.parseWritten(langSource(t.short))!, lib)).ok, `${t.short}: its docstring examples`);
+    // Targets are checked by the hidden tests; helpers (some take a function to call back) by their examples.
+    if (t.posted) { const a = await lang.checkAnswer(t, langSource(t.short), lib); assert.ok(a.ok, `${t.short}: ${a.errors[0]}`); }
+    const w = await lang.checkWritten(lang.parseWritten(langSource(t.short))!, lib);
+    assert.ok(w.ok, `${t.short}: its docstring examples: ${w.errors[0]}`);
   }
+});
+
+test('size limit: a function body over the limit is refused, with how long it is; the set must fit its own limit', { skip: !sandbox }, async () => {
+  const run = lang.tasks.find((t) => t.short === 'run_program')!;
+  // Writing the whole interpreter in one function: what labs did without a limit.
+  const long = `def run_program(source: str) -> list:\n${langSource('exec_statements').split('\n').slice(1).join('\n')}\n    x = 1 + 2 + 3 + 4 + 5 + 6 + 7 + 8 + 9 + 10 + 11 + 12 + 13 + 14 + 15 + 16 + 17 + 18 + 19 + 20\n`;
+  const r = await lang.checkAnswer(run, long, langLibrary(['run_program']));
+  assert.equal(r.ok, false);
+  assert.match(r.errors[0], /code tokens long; the limit is 200/);
+  const h = await lang.checkWritten(lang.parseWritten(long.replace('def run_program', 'def big'))!, langLibrary());
+  assert.match(h.errors[0], /the limit is 200/);
+  assert.match(lang.rules(1), /at most 200 code tokens/);
+  // A wider limit lets it through to the tests; one below the reference's largest function cannot be met.
+  assert.doesNotMatch((await codeDomain('lang', 100000).checkAnswer(run, long, langLibrary(['run_program']))).errors[0] ?? '', /limit/);
+  assert.throws(() => codeDomain('lang', 100), /limit 100 code tokens, but the reference/);
+  assert.doesNotMatch(d.rules(1), /code tokens/);
 });

@@ -10,10 +10,14 @@ A second subject for the community harness, beside Lean (`src/domain.ts` is what
 
 | file | what it is |
 | --- | --- |
-| `<set>/reference.py` | The reference solution, one top-level function per task. The functions a body calls are what the task uses; depth and the hidden map come from that. A function may call itself, but no two functions may call each other: labs add one function at a time, so neither could come first (the set will not load). |
-| `<set>/set.json` | Which functions are posted as targets, the definitions every lab is shown, and what the community is building. |
-| `<set>/make_tests.py` | Writes `tests.json`: hidden test inputs with the reference's answers. Fixed seed. Run it after changing the reference. |
+| `<set>/reference.py` | The reference solution, one top-level function per task. The functions a body calls are what the task uses; depth and the hidden map come from that. A function may call itself, but no two functions may call each other: labs add one function at a time, so neither could come first (the set will not load). Where parts must recurse through each other (a statement holds a block of statements), one is handed to the other as an argument; a function named anywhere in a body, called or handed on, counts as used. |
+| `<set>/set.json` | Which functions are posted as targets, the definitions every lab is shown, what the community is building, and optionally `maxSize`: the most code tokens a function's body may have. |
+| `<set>/make_tests.py` | Writes `tests.json`: hidden test inputs with the reference's answers. Fixed seed. Run it after changing the reference. Every target needs tests; a helper is checked only by the examples in its own docstring. |
 | `runner.py` | Runs a submission against test inputs, inside the sandbox. |
+
+## The size limit
+
+In code, unlike Lean, a model writes a long function as readily as a short one: without a limit, a single lab writes each target in one reply and needs nobody's helpers, so sharing cannot matter. A set's `maxSize` caps every function body at that many code tokens (names, numbers and symbols; the docstring and comments do not count), so a big target must be built from helpers, as a deep theorem is built from lemmas. A submission over the limit is refused, saying how long it is. `--max-size N` overrides the set's limit for a run, so the limit can be turned like a dial; it cannot go below the reference's own largest function, since the set must stay solvable.
 
 ## Safety
 
@@ -26,7 +30,7 @@ Model-written code runs under macOS `sandbox-exec`: no network, no writes outsid
 ## Sets
 
 - **tiny**: a small expression language (tokenizer, parser, evaluator), 12 functions, 4 targets. Made to test the plumbing; too easy: Claude Haiku solved all 4 targets in 3 rounds without helpers.
-- **lang**: a small programming language with ints, bools, variables and scopes, if, while, functions and print. 30 functions in five layers (tokenizer, expression parser, program parser, type checker, interpreter) and an optimiser; 6 targets, depth up to 7. Each target is too long to write well in one reply, so helpers pay. Calls reach the interpreter through a `call` argument, which keeps the map free of cycles. **Also too easy for Claude Haiku:** one lab alone solved all 6 targets in 8 rounds with no helpers of its own, writing each target in one reply and calling the targets it had already solved (results/community/test-lang-haiku-cal). Size alone does not make labs need each other in code: a model writes a 100-line function as readily as a 10-line one.
+- **lang**: a small programming language with ints, bools, variables and scopes, if, while, functions and print. 48 functions in five layers (tokenizer, expression parser, program parser, type checker, interpreter) and an optimiser, each at most 200 code tokens (`maxSize`); 6 targets. Calls reach the interpreter through a `call` argument, and the statement parsers are handed `parse_statement`, which keeps the map free of cycles. **Without a limit it was too easy for Claude Haiku** (the first version, 30 functions): one lab alone solved all 6 targets in 8 rounds with no helpers of its own, writing each target in one reply and calling the targets it had already solved (results/community/test-lang-haiku-cal). Size alone does not make labs need each other in code: a model writes a 100-line function as readily as a 10-line one.
 
 ## Not done yet
 

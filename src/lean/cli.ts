@@ -27,6 +27,7 @@
 //     --only A5,...               post only these targets (the set's others are not shown to the labs)
 //     --continue ID               carry each run on from run ID's same setup and repeat (same options, more --rounds)
 //     --small-steps yes|no (no)   ask labs for one small lemma a turn
+//     --max-size N                coding: the most code tokens a function's body may have (default: the set's own limit)
 //     --show-failures N (0)       show labs the last N failed tries they can see, and why (replay test 4o used 20)
 //     --stuck-note N (4)          a target that has failed N times with no success gets a note in the prompt, with the
 //                                 checker's last answer in full. 0: no note (runs before 2026-12-01)
@@ -133,6 +134,7 @@ if (cmd === 'community') {
     ...(Number(pick('library-search', '60')) > 0 ? { librarySearch: Number(pick('library-search', '60')), ...(pick('related', 'yes') === 'yes' ? { relatedLemmas: true } : {}) } : {}),
     ...(pick('retry-duplicates', 'yes') === 'yes' ? { retryDuplicates: true } : {}),
     ...(Number(pick('stuck-note', '4')) > 0 ? { stuckNote: Number(pick('stuck-note', '4')) } : {}),
+    ...(pick('max-size', '') ? { maxSize: Number(pick('max-size', '')) } : {}),
     ...(pick('free-coordination', 'yes') === 'yes' ? { freeCoordination: true, ...(pick('free-search-tokens', '100') !== 'all' ? { freeSearchTokens: Number(pick('free-search-tokens', '100')) } : {}) } : {}),
     counted: (cfg.counted as string[] | undefined) ?? (value('counted', '') ? value('counted', '').split(',') : []),
     only: (cfg.only as string[] | undefined) ?? (value('only', '') ? value('only', '').split(',') : []),
@@ -146,7 +148,7 @@ if (cmd === 'community') {
   const societies = pick('societies', '').split(',').filter(Boolean);
   if (societies.length) rules.splice(0, rules.length, ...(societies as never[]));
   // Stop a bad run before it spends: an unknown flag (a typo runs with the default), or a setting out of range.
-  const KNOWN = ['stuck-note', 'domain', 'problems', 'config', 'agents', 'budget', 'rounds', 'repairs', 'knowledge', 'pricing', 'providers', 'follow', 'effort', 'conjectures', 'conjectureBounty', 'may-stop', 'counted', 'only', 'rules', 'societies', 'dry-run', 'stub', 'run', 'repeats', 'from-rep', 'k', 'parallel', 'max-tokens', 'think', 'design', 'small-steps', 'show-failures', 'continue', 'free-search-tokens', 'library-search', 'related', 'retry-duplicates', 'free-coordination'];
+  const KNOWN = ['stuck-note', 'max-size', 'domain', 'problems', 'config', 'agents', 'budget', 'rounds', 'repairs', 'knowledge', 'pricing', 'providers', 'follow', 'effort', 'conjectures', 'conjectureBounty', 'may-stop', 'counted', 'only', 'rules', 'societies', 'dry-run', 'stub', 'run', 'repeats', 'from-rep', 'k', 'parallel', 'max-tokens', 'think', 'design', 'small-steps', 'show-failures', 'continue', 'free-search-tokens', 'library-search', 'related', 'retry-duplicates', 'free-coordination'];
   const unknown = args.filter((a) => a.startsWith('--') && !KNOWN.includes(a.slice(2)));
   const { checkOptions } = await import('./community.ts');
   const { societyOptions } = await import('./societies.ts');
@@ -157,6 +159,7 @@ if (cmd === 'community') {
     ...(Number.isInteger(Number(pick('library-search', '60'))) && Number(pick('library-search', '60')) >= 0 ? [] : [`library-search must be a whole number (got ${pick('library-search', '60')})`]),
     ...(pick('free-search-tokens', '100') === 'all' || (/^\d+$/.test(pick('free-search-tokens', '100'))) ? [] : [`free-search-tokens must be a whole number or all (got ${pick('free-search-tokens', '100')})`]),
     ...(/^\d+$/.test(pick('stuck-note', '4')) ? [] : [`stuck-note must be a whole number (got ${pick('stuck-note', '4')})`]),
+    ...(!pick('max-size', '') || /^[1-9]\d*$/.test(pick('max-size', '')) ? [] : [`max-size must be a whole number, at least 1 (got ${pick('max-size', '')})`]),
     ...(Number.isInteger(Number(pick('show-failures', '0'))) && Number(pick('show-failures', '0')) >= 0 ? [] : [`show-failures must be a whole number (got ${pick('show-failures', '0')})`]),
     ...[['repeats', '1'], ['from-rep', '1'], ['k', '2']].filter(([n, d]) => !(Number.isInteger(Number(pick(n, d))) && Number(pick(n, d)) >= 1)).map(([n, d]) => `${n} must be a whole number, at least 1 (got ${pick(n, d)})`),
     // --continue cannot carry money-follows-earnings state: refused here, before any setup spends (a mixed run would
