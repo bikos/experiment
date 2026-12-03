@@ -46,9 +46,11 @@ export const FREE = ['OSO.u_succ_succ', 'OSO.L_succ_succ', // L_succ_succ: bigge
 // The second set with milestones ('qrm2', 2026-11-29) posts ten: two easy ones and the proof's landmark theorems, from
 // Euclid's lemma to Gauss's lemma. In the first test of 'qrm' seven of its eight were proved by round 10 in every
 // setup, so they could not tell setups apart. 'qrm' stays as it was, for that test's run.
-export const PROBLEM_SETS = ['main', 'hard', 'big', 'deep', 'qr', 'qrm', 'qrm2'] as const;
+// The third ('qrm3', 2026-12-02) posts thirteen: qrm2's first eight, plus the steps before Euclid's and Wilson's
+// theorems, without Gauss's lemma and Euler's criterion. In test-qrm2-haiku-3 every run turned on Euclid's lemma.
+export const PROBLEM_SETS = ['main', 'hard', 'big', 'deep', 'qr', 'qrm', 'qrm2', 'qrm3'] as const;
 export type Problems = (typeof PROBLEM_SETS)[number];
-export const isQr = (problems: Problems) => problems === 'qr' || problems === 'qrm' || problems === 'qrm2';
+export const isQr = (problems: Problems) => problems === 'qr' || problems === 'qrm' || problems === 'qrm2' || problems === 'qrm3';
 /** The map files of a problem set (the one place that lists them: loadTasks reads them, the manifest hashes them). */
 export const dagFiles = (problems: Problems): string[] => problems === 'big' ? ['reference-dag-big.md'] : problems === 'deep' ? ['reference-dag-deep.md'] : isQr(problems) ? [`reference-dag-${problems}.md`] : ['reference-dag.md', ...(problems === 'hard' ? ['reference-dag-hard.md'] : [])];
 /** The sets built on the deep set's own numbers. */

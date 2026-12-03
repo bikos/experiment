@@ -2,6 +2,8 @@
 // An experiment without a name here shows its id; ids starting with "stub" are pipeline tests with stand-in agents.
 
 export const EXPERIMENT_NAMES: Record<string, string> = {
+  'qrm3-follow-1': "Quadratic reciprocity, 13 milestones, money follows earnings: shared library against OSO α 0.2, 4 Claude Haiku labs, five runs each (Dec 3)",
+  'test-qrm3-follow-check': "Check before qrm3-follow-1: does money follow earnings with real labs? Shared library and OSO α 0.2, money follows earnings, 4 Claude Haiku labs, $0.25 a lab, one run each (Dec 3)",
   'code-lang-haiku-1': "Coding, a small programming language in Python with a size limit (48 functions of at most 200 code tokens, 6 targets): traditional, shared library, OSO α 0.2, 4 Claude Haiku labs, one run each (Dec 3)",
   'code-tiny-haiku-1': "Coding, first run (plumbing test): a small expression language in Python, 12 functions, 4 targets checked by hidden tests; traditional, shared library, OSO α 0.2, 4 Claude Haiku labs (Nov 30)",
   'lean-hard': 'Pilot: harder targets, stage 1, 4 setups × 2 runs, $0.20 a lab (Nov 9), left out',
@@ -39,6 +41,8 @@ export const EXPERIMENT_NAMES: Record<string, string> = {
 /** The question each experiment asks, in plain words: one piece of OSO's central question (which organizational
  *  structure gets the most out of a group). The letter is the core experiment it belongs to (A scaling, B incentives). */
 export const EXPERIMENT_QUESTIONS: Record<string, string> = {
+  'qrm3-follow-1': "When half of each round's money goes to labs by what they earned, does credit flowing back (OSO, α 0.2) get four Claude Haiku labs further through 13 milestones toward quadratic reciprocity than a shared library where the prover keeps it all? Measure fixed in advance: targets proved of 14 at equal work, OSO minus shared, with a 95% range over five runs each. [A]",
+  'test-qrm3-follow-check': "Before the main run: with real labs, is a bounty paid early, does flow-back reach at least three labs under OSO, and does money per lab spread differently than under the shared library? A check, not a finding. [A]",
   'code-lang-haiku-1': "When every function must stay short, so big targets need helpers, which way of organizing four Claude Haiku labs builds the most of an interpreter for the same work: private until a target is solved, shared at once, or shared with credit flowing back (OSO, α 0.2)? One Haiku lab alone solved 3 of the 6 targets. One run each: a first look. [A]",
   'code-tiny-haiku-1': "Does the community harness work for software as it does for proofs? Labs write Python functions; posted targets are checked by hidden tests, helper functions by their own examples. The set is small and likely too easy to tell the setups apart: this run tests the plumbing. [A]",
   'qr-choose-1': "When labs choose for each lemma whether to publish it or keep it, does credit flowing back (α 0.2) make them share more than when the author keeps all the credit (α 1), and does that get them further into quadratic reciprocity? One run each: a first look. [A]",

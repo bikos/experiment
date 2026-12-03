@@ -141,7 +141,7 @@ if (cmd === 'community') {
     // --domain code: labs write Python functions checked by hidden tests (src/code/domain.ts); --problems then names a
     // set under code/ (tiny). Unset: Lean.
     ...(pick('domain', 'lean') !== 'lean' ? { domain: pick('domain', 'lean'), problems: pick('problems', 'tiny') as never } : {}),
-    ...(pick('domain', 'lean') === 'lean' && ['hard', 'big', 'deep', 'qr', 'qrm', 'qrm2'].includes(pick('problems', process.env.OSO_PROBLEMS ?? 'main')) ? { problems: pick('problems', process.env.OSO_PROBLEMS ?? 'main') as 'qrm2' | 'qrm' | 'hard' | 'big' | 'deep' | 'qr' } : {}),
+    ...(pick('domain', 'lean') === 'lean' && ['hard', 'big', 'deep', 'qr', 'qrm', 'qrm2', 'qrm3'].includes(pick('problems', process.env.OSO_PROBLEMS ?? 'main')) ? { problems: pick('problems', process.env.OSO_PROBLEMS ?? 'main') as 'qrm2' | 'qrm' | 'hard' | 'big' | 'deep' | 'qr' } : {}),
   };
   const rules = pick('rules', 'traditional,oso').split(',') as ('traditional' | 'oso')[];
   // The next experiment: several societies with the same agents and total money (src/lean/societies.ts).
