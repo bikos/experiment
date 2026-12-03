@@ -118,3 +118,44 @@ test('size limit: a function body over the limit is refused, with how long it is
   assert.throws(() => codeDomain('lang', 100), /limit 100 code tokens, but the reference/);
   assert.doesNotMatch(d.rules(1), /code tokens/);
 });
+
+// The db set: a small SQL database, 98 functions and 16 targets spread over its depth, so progress shows in finer
+// steps than the lang set's 6 targets.
+const db = codeDomain('db');
+const dbSource = (short: string) => db.referenceWork(db.tasks.find((t) => t.short === short)!, new Map());
+const dbLibrary = (without: string[] = []): Citable[] => db.tasks.filter((t) => !without.includes(t.short)).map((t) => ({ name: t.name, ns: t.ns, short: t.short, signature: t.signature, work: dbSource(t.short) }));
+
+test('db set: sixteen targets at many depths on a map with no cycles', () => {
+  assert.equal(db.tasks.length, 98);
+  const posted = db.tasks.filter((t) => t.posted);
+  assert.deepEqual(posted.map((t) => Number(t.publicId.slice(1))).sort((x, y) => x - y), Array.from({ length: 16 }, (_, i) => i + 1));
+  const depth = (s: string) => db.tasks.find((t) => t.short === s)!.depth;
+  assert.ok(new Set(posted.map((t) => t.depth)).size >= 8, `target depths ${posted.map((t) => `${t.short} ${t.depth}`).join(', ')}`);
+  assert.ok(depth('run_and_show') > depth('run_script') && depth('run_script') > depth('run_select') && depth('run_select') > depth('eval_group'));
+  // A target's posted text never names a hidden helper as a function to call: it must stand on the definitions.
+  const hidden = db.tasks.filter((t) => !t.posted).map((t) => t.short);
+  for (const t of posted) {
+    const prose = t.signature.split('\n').filter((l) => !l.trim().startsWith(`${t.short}(`)).join('\n');
+    const named = hidden.filter((h) => h.includes('_') && new RegExp(`\\b${h}\\b`).test(prose));
+    assert.deepEqual(named, [], `${t.short} names hidden helpers`);
+  }
+});
+
+test('db set: every reference function passes its hidden tests and its own examples', { skip: !sandbox, timeout: 300_000 }, async () => {
+  for (const t of db.tasks) {
+    const lib = dbLibrary([t.short]);
+    if (t.posted) { const a = await db.checkAnswer(t, dbSource(t.short), lib); assert.ok(a.ok, `${t.short}: ${a.errors[0]}`); }
+    const w = await db.checkWritten(db.parseWritten(dbSource(t.short))!, lib);
+    assert.ok(w.ok, `${t.short}: its docstring examples: ${w.errors[0]}`);
+  }
+});
+
+test('stand-in labs rename a library function that is handed on by name, not only one that is called', () => {
+  const execute = db.tasks.find((t) => t.short === 'execute')!;
+  const source = db.referenceWork(execute, new Map([['exec_insert', 'target_T9'], ['run_select', 'target_T12']]));
+  assert.match(source, /"insert": target_T9,/);
+  assert.match(source, /target_T12\(db, tree\)/);
+  assert.match(source, /^def execute\(/);
+  // Words inside text stay as they are.
+  assert.match(db.referenceWork(execute, new Map([['kind', 'sort']])), /"not a statement to execute: " \+ sort\)/);
+});
