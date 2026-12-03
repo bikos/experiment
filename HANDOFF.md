@@ -1,5 +1,33 @@
 # Handoff notes
 
+## 2026-12-02 21:42 · Repo set up for collaboration (master by PR only); coding lang set with size limit; first coding comparison running
+Session: 6c772604-22a1-436b-8272-515faa10dfb2 · branch master · last commit 86769bc5
+
+**Done**
+- Collaboration (#39): CONTRIBUTING.md (three lanes: shared-run proofs, experiments, code), PR template, CI job `private-files` (fails on .env, lean/runs, QR reference proofs/maps), site/data marked generated, README results + Take part. Ruleset on master (id 28590198): PR + CI (`test`, `private-files`) required, no force push/deletion; auto-merge and delete-branch-on-merge on. Starter issues #41, #42, #43.
+- Shared-run robot under protection: scripts/shared-apply.sh puts verdicts on branch `shared-run/state`, opens one PR, auto-merges, starts CI by hand (workflow_dispatch). Checkout is full depth.
+- Stuck note + B3 follow setups + calibration results merged (#40); site rebuild (#44).
+- Coding: lang set (#45), a small language, 6 targets; too easy without a limit (#46: one Haiku lab 6/6 in 8 rounds). Size limit per function (#47): set.json `maxSize` (lang: 200 code tokens), `--max-size N`; lang split into 48 functions; a function handed on as an argument counts as used; only targets need hidden tests; race-proof community test. Calibration under limit (#49): one Haiku lab 3/6 in 80 rounds, 28 helpers.
+- Live page for coding: targets' hidden tests passed instead of unique lemmas (#54 + site f68268e).
+- Memory: experiment-repo-changes-by-pull-request.
+
+**Decisions**
+- Master by PR only, with auto-merge so the user approves nothing by hand (user: "yes go ahead").
+- GitHub will not let the Actions token bypass a ruleset, so the robot goes through a PR too.
+- Coding: a size limit (user chose it over harder problems / bigger project) so labs need helpers.
+
+**Open threads**
+1. `code-lang-haiku-1` running (--parallel, traditional/shared/oso-0.2, 4 code:haiku labs, $1 each, 300 rounds) from the main folder, live-push streaming. Write it up when it ends (targets, tests passed, helpers, built on others, any bounty mentions for #43).
+2. First real shared-run submission under protection: check the "Shared run: verdicts" PR opens and auto-merges.
+3. #43: make flow-back felt by labs (labs ignored the bounty rule in haiku-3).
+4. Leftovers: worktrees ../experiment-code and ../experiment-domain; review/harness-matcher branch; aborted test-qrm2-ladder-r1-* folders; notes/roadmap.md commit not pushed (notes repo: ask first).
+
+**Watch out**
+- This HANDOFF commit is on local master only: master is protected, so it reaches origin only by a PR; `git pull --ff-only` in this folder fails until then (use `git pull --rebase`).
+- Two sessions use this repo: work in your own worktree on a branch, never switch branches in a shared folder.
+- GitHub Actions had an outage on 2026-12-02: if a PR shows no checks, `gh workflow run CI --ref <branch>`.
+- lean/runs/code-lang-haiku-1.sequential-stopped.log is the first (sequential) start, stopped after 25 rounds and redone in parallel.
+
 ## 2026-11-29 14:31 · qr-4 run, reviewed and stopped; money and matcher fixes; QR set with milestones
 Session: 90870b0a-f511-4b27-b6c7-53a9ac091381 · branch master · last commit 0297f159
 
