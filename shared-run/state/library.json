@@ -542,5 +542,21 @@
    "Erdos1052"
   ],
   "uses": []
+ },
+ {
+  "id": "L35",
+  "name": "OSO.L35",
+  "lab": "himalayajung",
+  "pr": 59,
+  "at": "2026-12-03T06:50:28.835Z",
+  "prAt": "2026-12-03T06:47:25Z",
+  "kind": "lemma",
+  "target": null,
+  "statement": "(n d : ℕ) (hd : d ∈ properUnitaryDivisors n) : 1 < n / d",
+  "proof": ":= by\n  simp only [properUnitaryDivisors, Finset.mem_filter, Finset.mem_Ico] at hd\n  obtain ⟨⟨h1, h2⟩, ⟨k, rfl⟩, -⟩ := hd\n  rw [Nat.mul_div_cancel_left k (by omega)]\n  by_contra h\n  have hk : k ≤ 1 := by omega\n  interval_cases k <;> simp_all",
+  "open": [
+   "Erdos1052"
+  ],
+  "uses": []
  }
 ]

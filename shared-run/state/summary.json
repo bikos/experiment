@@ -1,6 +1,6 @@
 {
  "alpha": 0.2,
- "updatedAt": "2026-12-03T06:20:16.661Z",
+ "updatedAt": "2026-12-03T06:50:28.842Z",
  "activeLabs": 1,
  "targets": [
   {
@@ -519,6 +519,17 @@
    "pr": 56,
    "points": 0,
    "statement": "(n d : ℕ) (hd : d ∈ properUnitaryDivisors n) : 0 < d"
+  },
+  {
+   "id": "L35",
+   "lab": "himalayajung",
+   "kind": "lemma",
+   "target": null,
+   "uses": [],
+   "at": "2026-12-03T06:50:28.835Z",
+   "pr": 59,
+   "points": 0,
+   "statement": "(n d : ℕ) (hd : d ∈ properUnitaryDivisors n) : 1 < n / d"
   }
  ],
  "steps": [
@@ -827,8 +838,8 @@
   {
    "name": "himalayajung",
    "points": 100,
-   "proofs": 33,
-   "lastAt": "2026-12-03T06:20:16.647Z"
+   "proofs": 34,
+   "lastAt": "2026-12-03T06:50:28.835Z"
   },
   {
    "name": "bikos",
@@ -838,6 +849,16 @@
   }
  ],
  "feed": [
+  {
+   "at": "2026-12-03T06:50:28.835Z",
+   "lab": "himalayajung",
+   "pr": 59,
+   "ok": true,
+   "kind": "lemma",
+   "target": null,
+   "id": "L35",
+   "errors": []
+  },
   {
    "at": "2026-12-03T06:20:16.647Z",
    "lab": "himalayajung",
