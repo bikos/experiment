@@ -561,6 +561,9 @@ ${last.length && !this.opts.plainPlanner ? `Last round:\n${last.join('\n')}\n\n`
     const servedBy: string[] = [];
     let kind: Action['kind'] = 'none', target: string | undefined, lemma: Written | null = null, ok = false, reason = '';
     const repairs = this.opts.repairsByLab?.[i] ?? this.opts.repairs;
+    // With round funding, eligibility is decided at the start. Every reply is charged,
+    // and a lab that overspends waits for its balance to recover before another turn.
+    const finishTurn = this.opts.follow !== undefined;
     let searches = 0, dupRetries = 0, coordCost = 0;
     const coordUsage: Usage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost: 0 };
     for (let k = 0; k <= repairs; k++) {
@@ -582,7 +585,7 @@ ${last.length && !this.opts.plainPlanner ? `Last round:\n${last.join('\n')}\n\n`
       const whole = extra ? price({ input: reply.usage.input, output: reply.usage.output, cacheRead: reply.usage.cacheRead, cacheWrite: reply.usage.cacheWrite }) : 0;
       const thinking = extra && whole > 0 ? Math.min(c, c * price({ input: 0, output: extra, cacheRead: 0, cacheWrite: 0 }) / whole) : 0;
       const free = query && this.opts.freeCoordination ? c - thinking : 0;
-      const searching = !!query && searches < 3 && this.spent[i] - (this.opts.freeCoordination ? c : 0) < this.budgetOf(i);
+      const searching = !!query && searches < 3 && (finishTurn || this.spent[i] - (this.opts.freeCoordination ? c : 0) < this.budgetOf(i));
       if (this.opts.freeCoordination && searching) {
         this.spent[i] -= free; counted -= free; coordCost += free; this.coord[i] += free;
         for (const key of ['input', 'cacheRead', 'cacheWrite'] as const) coordUsage[key] += reply.usage[key];
@@ -593,9 +596,8 @@ ${last.length && !this.opts.plainPlanner ? `Last round:\n${last.join('\n')}\n\n`
         searches++; k--;
         const found = search(query[1], this.visible(i), (e) => ({ name: e.name, statement: e.signature }));
         transcript.push({ ...(reply.reasoning ? { reasoning: reply.reasoning } : {}), stop: reply.stop, output: reply.usage.output, text, proof: null, errors: [], search: query[1].trim(), found: found.length });
-        // The thinking in a search reply is the lab's: when it uses up the budget the turn ends here, as after any
-        // other reply (before 2026-11-29 the lab went on to search and try again, over its budget).
-        if (this.spent[i] >= this.budgetOf(i)) { reason = 'budget spent'; break; }
+        // On a fixed budget, charged search thinking can end the turn just like a proof attempt.
+        if (!finishTurn && this.spent[i] >= this.budgetOf(i)) { reason = 'budget spent'; break; }
         messages.push({ role: 'assistant', content: reply.content });
         messages.push({ role: 'user', content: `${found.length ? '```' + this.domain.fence + '\n' + found.map((e) => this.libLine(e, i)).join('\n') + '\n```' : 'No matches.'}\n\n${searches < 3 ? 'Search again, or take' : 'No more searches this turn. Take'} your action in the same format.` });
         continue;
@@ -692,7 +694,7 @@ ${last.length && !this.opts.plainPlanner ? `Last round:\n${last.join('\n')}\n\n`
       }
       transcript.push({ ...(reply.reasoning ? { reasoning: reply.reasoning } : {}), stop: reply.stop, output: reply.usage.output, text, proof: code, errors });
       if (ok || reason) break;
-      if (this.spent[i] >= this.budgetOf(i)) { reason = 'budget spent'; break; }
+      if (!finishTurn && this.spent[i] >= this.budgetOf(i)) { reason = 'budget spent'; break; }
       messages.push({ role: 'assistant', content: reply.content });
       messages.push({ role: 'user', content: `Not accepted:\n\n${errors.join('\n\n').slice(0, 5000)}\n\nFix it and reply again in the same format.` });
     }
