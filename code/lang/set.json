@@ -3,7 +3,14 @@
   "about": "A small programming language in Python: tokenizer, expression and program parsers, type checker, interpreter and optimiser. 48 functions of at most 200 code tokens each, 6 posted as targets.",
   "maxSize": 200,
   "work": "building an interpreter for a small programming language in Python 3 (no imports)",
-  "targets": { "tokenize": "T1", "parse_expression": "T2", "parse_program": "T3", "check_program": "T4", "run_program": "T5", "optimize_program": "T6" },
+  "targets": {
+    "tokenize": "T1",
+    "parse_expression": "T2",
+    "parse_program": "T3",
+    "check_program": "T4",
+    "run_program": "T5",
+    "optimize_program": "T6"
+  },
   "definitions": [
     "# The language. A program is function definitions and statements, in any order. Values are ints and bools.",
     "#   fn sq(n) { return n * n; }",
@@ -31,6 +38,8 @@
     "#   [\"expr\", expr]        EXPR;",
     "#   [\"block\", stmts]      { STATEMENTS }",
     "#   [\"if\", cond, then_stmts, else_stmts]   if (EXPR) { ... } else { ... }; no else: else_stmts is []",
+    "#       else may also be followed directly by another if statement (else if (EXPR) { ... } ...): then",
+    "#       else_stmts is a list holding that one if statement.",
     "#   [\"while\", cond, body_stmts]            while (EXPR) { ... }",
     "# A function: [\"fn\", name, [parameter names], body_stmts]. A program: [\"program\", functions, statements].",
     "#",

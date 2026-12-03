@@ -802,9 +802,11 @@ def run_program(source: str) -> list:
     parsed and type-checked first; then its top-level statements run in order, with no variables at first. A call
     runs the function's body with its parameters set to the argument values (and no other variables); the call's
     value is the value of the first return that runs, or 0 if none does. Calls may nest at most 100 deep (a call
-    101 deep raises ValueError). The step limit of exec_statements counts over the whole run. Raise ValueError if
-    the program does not tokenize, parse or type-check, or fails while running; a program that fails while
-    running prints nothing (the error is raised instead).
+    101 deep raises ValueError). A run may take at most 10000 steps: each statement counts 1 step when it starts
+    (statements in a loop body count again on every pass, and so do those of a function body on every call), and
+    a while counts 1 more step after each pass through its body; raise ValueError as soon as the count exceeds
+    10000. Raise ValueError if the program does not tokenize, parse or type-check, or fails while running; a
+    program that fails while running prints nothing (the error is raised instead).
 
     run_program("print(1 + 2 * 3);") == [7]
     run_program("fn sq(n) { return n * n; } let i = 1; while (i < 4) { print(sq(i)); i = i + 1; }") == [1, 4, 9]
@@ -906,8 +908,19 @@ def optimize_statements(stmts: list) -> list:
 
 
 def optimize_program(program: list) -> list:
-    """Simplify a program: the body of every function and the top-level statements, each as by
-    optimize_statements. Functions keep their names, parameters and order.
+    """Simplify a program tree: the body of every function and the top-level statements. Functions keep their
+    names, parameters and order. In each list of statements, in order:
+    every expression is simplified: a unary or binary operation whose operands, once simplified, are all
+    constants (["num", n] or ["bool", b]) becomes the constant of its value, ["num", value] (also when the value
+    is negative) or ["bool", value]; an operation whose value cannot be worked out (division by zero, wrong
+    types) keeps its shape, with its operands simplified, and so does one with an operand that is not a constant
+    (nothing else is simplified: false && x stays as it is); the arguments of a call are simplified and the call
+    itself is kept;
+    the statements of every block, branch and loop body are simplified in the same way;
+    a while whose condition simplifies to ["bool", False] is dropped;
+    an if whose condition simplifies to a constant bool becomes ["block", statements], with the simplified
+    statements of the branch that would run (which may be none);
+    and every statement after a return in the same list is dropped.
 
     optimize_program(["program", [], [["print", ["un", "-", ["num", 3]]]]]) == ["program", [], [["print", ["num", -3]]]]
     optimize_program(["program", [["fn", "f", [], [["return", ["num", 1]], ["return", ["num", 2]]]]], []]) == ["program", [["fn", "f", [], [["return", ["num", 1]]]]], []]

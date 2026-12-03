@@ -1,10 +1,10 @@
 # AI agents on the Lean problems: results so far
 
-Last updated: 2026-12-02. Every result here has its own page under `results/` (the links), with its design, caveats and logs. This page only gathers them. Setup names are short labels for their [OSO parameters](lean-experiment.md#the-setups): when results go public, α, the flat mint m, the knowledge reward m_bit, and f.
+Last updated: 2026-12-03. Every result here has its own page under `results/` (the links), with its design, caveats and logs. This page only gathers them. Setup names are short labels for their [OSO parameters](lean-experiment.md#the-setups): when results go public, α, the flat mint m, the knowledge reward m_bit, and f.
 
 ## TL;DR
 
-Checked after every run; last checked 2026-12-02, after the first coding run (4w) and the Claude Haiku runs on QR with milestones (4x); before that 2026-11-29, after E1 (4k), the Fermat runs (4l, 4m), the QR test run (4n), the replay test of the prompt fix (4o), the first QR comparison (4p), labs choose on QR (4q) and the stopped fair QR run qr-4 (4v).
+Checked after every run; last checked 2026-12-03, after the first coding run (4w), the Claude Haiku runs on QR with milestones (4x) and the lang coding run (4y); before that 2026-11-29, after E1 (4k), the Fermat runs (4l, 4m), the QR test run (4n), the replay test of the prompt fix (4o), the first QR comparison (4p), labs choose on QR (4q) and the stopped fair QR run qr-4 (4v).
 
 - **Lemmas help weak models.** DeepSeek proves 4 of 16 targets alone, 12 of 16 with the lemmas they need.
 - **Sharing lets labs build on each other** (Spend all: 2.2 results a run in the shared library, 0.4 under traditional), but it has not raised targets proved. A plain shared library gets this too, so it is not unique to OSO. **Repeated work is not a general result:** traditional labs proved the same lemma about 20 times a run in the small cheap race (5 runs), but only 0.4 times in Spend all (20 runs per setup; shared library 0.2).
@@ -36,6 +36,7 @@ Checked after every run; last checked 2026-12-02, after the first coding run (4w
 - **Bigger problem set (27 targets), model check:** 4 cheap models, each target alone and with its lemmas, 2 attempts each ($3.34). Targets that needed their lemmas (0 of 2 alone, at least 1 of 2 with them): DeepSeek V4.1 Flash 10, GLM-5.3 Flash 8, Qwen 3.7 Flash 16 (but it proved only 27 of 54 even with lemmas), Claude Haiku 5.5 1 (it proved 50 of 54 alone: too strong for this set). Results: `results/pilot/big-panel-*`.
 - **Coding is now a second subject** (section 4w): labs write Python functions checked by hidden tests. The first run only tested the plumbing: all setups solved the 4 easy targets by round 3 with no helpers, so it compares nothing yet.
 - **Haiku labs, QR with milestones, 5 runs each (section 4x): not a test of OSO.** The labs ignored the bounty rule (no lab mentioned it), so OSO ran as the shared library. Shared 7.0 of 11, traditional 5.0, OSO 4.2; each run's score came down to whether it proved M3 (Euclid's lemma), and the split looks like chance.
+- **Coding with a size limit, lang set (section 4y): not a comparison.** A rule (`else if`) was missing from the posted text, so T3 could not be passed and T4 to T6 depend on it; every setup stopped at 2 of 6. Two more rules (the step limit, the optimiser's rules) were missing for T5 and T6. The text is corrected, and coding sets are now checked by an agent that sees only the posted text.
 
 ## Correction: the model's price changed between runs (found 2026-11-13)
 
@@ -572,6 +573,20 @@ Why: on QR, shared and OSO labs read the whole library every turn (about 800 lem
 - **Turns lost:** 5,405 turns hit the Claude Code 5-hour usage limit, in one window, all setups alike (341–383 a run). They cost $0.86 in all; every lab still spent its full $1, ending at round 216–278 of 300. Lost time, not work.
 - **Reading:** no evidence about flow-back either way; the gap is consistent with chance in which runs reached M3.
 - **What changes next:** flow-back must be felt by the labs (knowledge reward on, or each lab shown its earnings each turn), and milestones should add up more gradually so runs do not end at either 3 or 7.
+
+## 4y. Coding with a size limit, lang set: a rule missing from the posted text (one run each, 2026-12-02 to 03)
+
+[Summary](../results/community/code-lang-haiku-1/summary.md). **Not a comparison of the setups: one target could not be passed from what the labs were shown.**
+
+- **Setup:** the lang set (a small programming language, 48 functions of at most 200 code tokens, 6 targets), traditional, shared library and OSO α 0.2; 4 Claude Haiku labs through Claude Code, $1 of work each at list price, up to 300 rounds, all three at once. $12.04 at list price.
+- **Result:** every setup solved T1 (tokenize) and T2 (parse_expression) by round 12 and nothing after. Money ran out at round 80 (traditional), 83 (shared) and 69 (OSO).
+- **Why:** the reference accepts `else if`, and 13 of T3's 191 hidden tests use it, but only two hidden helpers' descriptions said so; the definitions showed `if (EXPR) { ... } else { ... }` alone. T3 was tried 117, 244 and 152 times. The best try in every setup failed the same 12 hidden tests. T4 to T6 are built on T3, so they were out of reach too.
+- **The earlier calibration hid this:** the one-lab run that solved 3 of 6 (test-lang-haiku-cal2) passed T3 at round 70 because that lab guessed the rule from a failing example. So "one lab solves 3 of 6" measured a guess, not difficulty.
+- **Helpers accepted:** traditional 134, shared 57, OSO 84; built on another lab's function: 14, 29, 57. With the targets blocked, these counts say how labs spent turns, not which setup works better.
+- **Flow-back:** no lab mentioned bounties, flow-back or credit in any setup (one use of "earn", in traditional), as in 4x.
+- **Two more rules were missing, found afterwards:** an agent given only the posted text (with `else if` added) passed every hidden test of T1 to T4 but failed 1 of T5's 205 (the limit of 10,000 steps was written only in a hidden helper) and 36 of T6's 159 (so were the optimiser's rules). So T5 and T6 were not passable either.
+- **What changed:** the lang text now states all three rules; a second agent, again given only the posted text, passes all 1,070 hidden tests of the six targets. Every coding set is now checked this way before it is run (the db set passed all 2,944 before any run).
+- **Reading:** nothing about the setups. The run should be repeated on the corrected text before any coding comparison.
 
 ## 5. Is the test setup sound? (harness checks)
 
