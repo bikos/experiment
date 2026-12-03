@@ -1,0 +1,53 @@
+{
+ "id": "test-lang-haiku-cal",
+ "k": 2,
+ "counted": [
+  "T1",
+  "T2",
+  "T3",
+  "T4",
+  "T5",
+  "T6"
+ ],
+ "runs": [
+  {
+   "society": "single",
+   "rep": 1,
+   "runId": "test-lang-haiku-cal-r1-single",
+   "stats": {
+    "rules": "independent",
+    "targetsSolved": 6,
+    "countedSolved": 6,
+    "counted": 6,
+    "conjecturesProved": 0,
+    "sharedAtOnce": null,
+    "sharedOfChosen": null,
+    "chosen": 0,
+    "chosenShared": 0,
+    "noChoice": 0,
+    "lemmaSize": null,
+    "citedLater": 0,
+    "builtOnOthers": 0,
+    "deepestTarget": 7,
+    "value": 488,
+    "spent": 0.06561690752206563,
+    "budget": 1,
+    "actions": 8,
+    "lemmasAccepted": 0,
+    "lemmasDuplicate": 0,
+    "targetsDuplicate": 0,
+    "replies": 20,
+    "repliesCutOff": 0,
+    "errors": 0,
+    "trivial": 0,
+    "failed": 2,
+    "plansUnusable": 0,
+    "published": 6,
+    "neverPublished": 0,
+    "earnings": [
+     488
+    ]
+   }
+  }
+ ]
+}
