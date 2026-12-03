@@ -200,10 +200,12 @@ export function codeChat(settings: ModelSettings): Chat {
   });
 }
 
-export const CODEX_MODEL = 'codex:gpt-5.4-mini';
+// The small model the Codex login offers (2026-12-03: a ChatGPT login refuses gpt-5.4-mini).
+export const CODEX_MODEL = 'codex:gpt-6-luna';
 
 /** List-price work for a Codex subscription run. Codex reports cached tokens within input_tokens. */
-export const codexPrice = (u: Usage) => (0.75 * u.input + 0.075 * u.cacheRead + 4.5 * u.output) * 1e-6;
+// GPT-6 Luna list price per million tokens: $0.10 input, $0.01 cached input, $0.50 output.
+export const codexPrice = (u: Usage) => (0.1 * u.input + 0.01 * u.cacheRead + 0.5 * u.output) * 1e-6;
 
 export function codexChat(effort: 'low' | 'medium' | 'high'): Chat {
   return (system, messages) => new Promise((resolve, reject) => {
