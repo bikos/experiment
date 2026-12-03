@@ -6,6 +6,7 @@ Last updated: 2026-12-03. Every result here has its own page under `results/` (t
 
 Checked after every run; last checked 2026-12-03, after the first coding run (4w), the Claude Haiku runs on QR with milestones (4x) the lang coding run (4y), the first db coding run (4z) and QR with money following earnings (4aa); before that 2026-11-29, after E1 (4k), the Fermat runs (4l, 4m), the QR test run (4n), the replay test of the prompt fix (4o), the first QR comparison (4p), labs choose on QR (4q) and the stopped fair QR run qr-4 (4v).
 
+- **QR turn-budget check:** scripted labs completed 64 turns across four setups with no funding cutoffs. All four ledgers balanced. A separate scripted test forced a search and two repairs over the round allowance. The paid check is pending.
 - **Database repeat (4ab):** all 15 runs hit the Claude Code usage limit before solving all 16 targets. The planned comparison of work to finish is unresolved.
 - **Lemmas help weak models.** DeepSeek proves 4 of 16 targets alone, 12 of 16 with the lemmas they need.
 - **Sharing lets labs build on each other** (Spend all: 2.2 results a run in the shared library, 0.4 under traditional), but it has not raised targets proved. A plain shared library gets this too, so it is not unique to OSO. **Repeated work is not a general result:** traditional labs proved the same lemma about 20 times a run in the small cheap race (5 runs), but only 0.4 times in Spend all (20 runs per setup; shared library 0.2).
