@@ -7,6 +7,8 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const file = process.env.FAKE_GH;
+// `node --test` runs every file in test/, this one too: with no state file there is nothing to do.
+if (!file) process.exit(0);
 const s = JSON.parse(readFileSync(file, 'utf8'));
 const save = () => writeFileSync(file, JSON.stringify(s, null, 1));
 const a = process.argv.slice(2);
