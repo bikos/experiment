@@ -595,6 +595,36 @@ test('stuck note: a target that keeps failing is named in the prompt with the ch
   assert.doesNotMatch(off.turnPrompt(0, 3), /Stuck:/);
 });
 
+test('round funding lets a started turn search and repair, then charges it before the next turn', async () => {
+  const { Community } = await import('../src/lean/community.ts');
+  const options = { rules: 'oso' as const, alpha: 0.2, agents: ['stub'], budget: 0.24, rounds: 60, repairs: 2,
+    mint: 0, effort: 'low' as const, librarySearch: 10, freeCoordination: true, freeSearchTokens: 1 };
+  const attempt = 'ACTION: target DOESNOTEXIST\n```lean\nby trivial\n```';
+  for (const follow of [0.5, undefined]) {
+    const c = new Community({ ...options, follow, budget: follow === undefined ? 0.004 : options.budget });
+    c.fund();
+    assert.equal(c.active(0), true);
+    let calls = 0;
+    const action = await c.act(0, 1, async () => ({
+      text: calls++ === 0 ? 'ACTION: search add' : attempt,
+      content: 'reply',
+      stop: 'stop',
+      usage: { input: 1, output: 4, cacheRead: 0, cacheWrite: 0 },
+    }), (usage) => usage.output * 0.002, () => {});
+    assert.equal(calls, follow === undefined ? 1 : 4);
+    assert.equal(action.reason === 'budget spent', follow === undefined);
+    assert.ok(Math.abs(c.spent[0] - (follow === undefined ? 0.006 : 0.030)) < 1e-9);
+    assert.equal(action.coordCost, 0.002);
+    assert.equal(c.active(0), false);
+    if (follow !== undefined) {
+      c.fund();
+      assert.equal(c.active(0), false);
+      for (let round = 3; round <= 8; round++) c.fund();
+      assert.equal(c.active(0), true);
+    }
+  }
+});
+
 test('a usage limit or an empty account ends the run; other errors do not', async () => {
   const { stopsRun } = await import('../src/lean/community.ts');
   assert.match(stopsRun("Claude Code: You've hit your 5-hour limit · resets 1:30pm (America/Los_Angeles)")!, /^usage limit \(You've hit your 5-hour limit.*--continue/);

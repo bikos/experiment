@@ -2,8 +2,8 @@
 // back with Lean's error messages (specification, section 6.2: "an agent proposes a statement and a
 // proof, with a few repair turns on Lean's error messages").
 import Anthropic from '@anthropic-ai/sdk';
-import { spawn } from 'node:child_process';
-import { mkdtempSync } from 'node:fs';
+import { execFile, spawn } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { check, type CheckOptions, type CheckResult } from './checker.ts';
@@ -197,6 +197,51 @@ export function codeChat(settings: ModelSettings): Chat {
         usage: { input: u.input_tokens ?? 0, output: u.output_tokens ?? 0, cacheRead: u.cache_read_input_tokens ?? 0, cacheWrite: u.cache_creation_input_tokens ?? 0, cost: r.total_cost_usd ?? 0, provider: 'claude-code' } });
     });
     p.stdin.end(prompt);
+  });
+}
+
+// The small model the Codex login offers (2026-12-03: a ChatGPT login refuses gpt-5.4-mini).
+export const CODEX_MODEL = 'codex:gpt-6-luna';
+
+/** List-price work for a Codex subscription run. Codex reports cached tokens within input_tokens. */
+// GPT-6 Luna list price per million tokens: $0.10 input, $0.01 cached input, $0.50 output.
+export const codexPrice = (u: Usage) => (0.1 * u.input + 0.01 * u.cacheRead + 0.5 * u.output) * 1e-6;
+
+export function codexChat(effort: 'low' | 'medium' | 'high'): Chat {
+  return (system, messages) => new Promise((resolve, reject) => {
+    const cwd = mkdtempSync(join(tmpdir(), 'oso-codex-'));
+    const args = [
+      '-a', 'never', 'exec', '--json', '--ephemeral', '--ignore-user-config', '--ignore-rules',
+      '--skip-git-repo-check', '-s', 'read-only', '-m', CODEX_MODEL.slice('codex:'.length),
+      '--disable', 'shell_tool', '--disable', 'unified_exec', '--disable', 'plugins', '--disable', 'hooks',
+      '-c', 'web_search="disabled"', '-c', `model_reasoning_effort="${effort}"`, '-',
+    ];
+    const child = execFile('codex', args, { cwd, timeout: 20 * 60_000, maxBuffer: 8 * 1024 * 1024 }, (err, stdout, stderr) => {
+      rmSync(cwd, { recursive: true, force: true });
+      if (err) return reject(new Error(`Codex CLI: ${(stderr || stdout || err.message).trim().slice(-400)}`));
+      try {
+        const events = stdout.trim().split('\n').map((line) => JSON.parse(line));
+        const reply = events.findLast((event) => event.type === 'item.completed' && event.item?.type === 'agent_message')?.item.text;
+        const usage = events.findLast((event) => event.type === 'turn.completed')?.usage;
+        if (events.some((event) => event.type === 'item.completed' && ['command_execution', 'file_change', 'mcp_tool_call', 'web_search'].includes(event.item?.type))) {
+          throw new Error('the lab used a tool');
+        }
+        if (typeof reply !== 'string' || !Number.isFinite(usage?.input_tokens) || !Number.isFinite(usage?.output_tokens)) {
+          throw new Error('missing reply or token counts');
+        }
+        const cacheRead = usage.cached_input_tokens ?? 0;
+        resolve({ text: reply, content: reply, stop: 'stop',
+          usage: { input: usage.input_tokens - cacheRead, output: usage.output_tokens, cacheRead, cacheWrite: 0, provider: 'codex-cli' } });
+      } catch (e) {
+        reject(new Error(`Codex CLI: ${(e as Error).message}`));
+      }
+    });
+    child.stdin?.on('error', () => {});
+    child.stdin?.end([
+      'Act as the lab described below. Use only the supplied text. Reply in the requested lab format without using tools.',
+      system,
+      ...messages.map((message) => `${message.role === 'assistant' ? 'Your earlier reply' : 'Harness'}:\n${String(message.content)}`),
+    ].join('\n\n'));
   });
 }
 

@@ -6,6 +6,7 @@ Last updated: 2026-12-03. Every result here has its own page under `results/` (t
 
 Checked after every run; last checked 2026-12-03, after the first coding run (4w), the Claude Haiku runs on QR with milestones (4x) the lang coding run (4y), the first db coding run (4z) and QR with money following earnings (4aa); before that 2026-11-29, after E1 (4k), the Fermat runs (4l, 4m), the QR test run (4n), the replay test of the prompt fix (4o), the first QR comparison (4p), labs choose on QR (4q) and the stopped fair QR run qr-4 (4v).
 
+- **QR turn-budget check:** scripted labs completed 64 turns across four setups with no funding cutoffs. All four ledgers balanced. A separate scripted test forced a search and two repairs over the round allowance. The paid check is pending.
 - **Lemmas help weak models.** DeepSeek proves 4 of 16 targets alone, 12 of 16 with the lemmas they need.
 - **Sharing lets labs build on each other** (Spend all: 2.2 results a run in the shared library, 0.4 under traditional), but it has not raised targets proved. A plain shared library gets this too, so it is not unique to OSO. **Repeated work is not a general result:** traditional labs proved the same lemma about 20 times a run in the small cheap race (5 runs), but only 0.4 times in Spend all (20 runs per setup; shared library 0.2).
 - **Flow-back (OSO's own rule): no clear gain in targets proved yet.** Against the shared library, OSO α 0.2 proved about the same: +0.4 (Spend all), +0.5 (Fair-prompt check), +0.0 (May quit), all with ranges that include zero.
@@ -39,7 +40,7 @@ Checked after every run; last checked 2026-12-03, after the first coding run (4w
 - **Coding with a size limit, lang set (section 4y): not a comparison.** A rule (`else if`) was missing from the posted text, so T3 could not be passed and T4 to T6 depend on it; every setup stopped at 2 of 6. Two more rules (the step limit, the optimiser's rules) were missing for T5 and T6. On the corrected text one Haiku lab solves all 6 alone for $0.53, so lang is too easy; the db set (16 targets, one lab solves 2 for $1) is the one to compare on. The text is corrected, and coding sets are now checked by an agent that sees only the posted text.
 - **Coding, db set, first look (section 4z, one run each):** every setup solved all 16 targets. Work to get there: traditional $2.58, shared library $1.86, OSO α 0.2 $1.84. A lead that sharing at once saves work in coding; OSO equals the shared library, and no lab mentioned flow-back. Five runs each follow.
 - **QR with 13 milestones, money follows earnings, 5 runs each (section 4aa): not a clean test of flow-back.** A round's money was less than one reply for a lab with no recent earnings, so 54 to 60% of turns were one try with no second try. Targets proved of 14: shared library (f 0.5) 3.8, OSO α 0.2 (f 0.5) 3.0 in every run; OSO minus shared −0.8 (95% range −2.4 to +0.8). A lead: under the shared library one lab kept the earnings, got about $2.45 of the $4 and proved every later target; under OSO flow-back spread the money and no lab could afford to retry. Next: a round's money must pay for a whole turn.
-- **Coding, db set, five runs each (section 4aa): cut short by the subscription's usage limit**, so the planned measure (work to solve all 16) was not obtained. At the same $1.20 of work a run: traditional 7.8, shared library 7.4, OSO α 0.2 8.0 targets of 16; no difference shown this early. The runs can be carried on.
+- **Coding, db set, five runs each (section 4ab): cut short by the subscription's usage limit**, so the planned measure (work to solve all 16) was not obtained. At the same $1.20 of work a run: traditional 7.8, shared library 7.4, OSO α 0.2 8.0 targets of 16; no difference shown this early. The runs can be carried on.
 
 ## Correction: the model's price changed between runs (found 2026-11-13)
 
@@ -623,7 +624,7 @@ Why: on QR, shared and OSO labs read the whole library every turn (about 800 lem
 - **Reading:** nothing about flow-back as such. A lead about funding: when money follows earnings and is released a little each round, one lab holding most of it got further than four labs sharing it, because only that lab could afford to retry.
 - **What changes next:** a round's equal share must pay for a whole turn with its retries (fewer, larger rounds, or let a turn that has started finish), with the share of turns cut short as a rule in the check run. Then repeat, 5 runs per setup.
 
-## 4aa. Coding, db set, five runs each: cut short by the usage limit (2026-12-03)
+## 4ab. Coding, db set, five runs each: cut short by the usage limit (2026-12-03)
 
 [Summary](../results/community/code-db-haiku-2/summary.md). **The planned measure was not obtained.**
 
