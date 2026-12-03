@@ -144,6 +144,8 @@ export interface CommunityOptions {
    *  unsolved goal. Counted over the tries the lab can see: every lab's where results are public at once, else its own.
    *  Unset: no note, as in every run before 2026-12-01. */
   stuckNote?: number;
+  /** Coding domain: the most code tokens a submitted function's body may have (unset: the set's own limit, if any). */
+  maxSize?: number;
   /** A lemma already in the library the lab can cite does not end the turn: the lab is told its name and tries again
    *  (up to 2 times a turn, no repair used). Unset: the turn ends, as before 2026-11-27. */
   retryDuplicates?: boolean;

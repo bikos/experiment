@@ -62,14 +62,24 @@ export function runSandboxed(job: { source: string; function: string; cases?: un
   });
 }
 
-export function codeDomain(set = 'tiny'): Domain<CodeTask> {
+/** Whether code uses a function by name: calls it, or passes it on (a parser handed to another as an argument).
+ * Strings and comments do not count. */
+export const mentions = (code: string, name: string) =>
+  new RegExp(`(?<![\\w.])${name}(?!\\w)`).test(code.replace(/"""[\s\S]*?"""|'''[\s\S]*?'''|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|#[^\n]*/g, ''));
+
+/** Code tokens in a function body (names, numbers and symbols; comments not counted). */
+export const codeSize = (body: string) => body.replace(/#[^\n]*/g, '').match(/[A-Za-z_]\w*|\d+|[^\s\w]/g)?.length ?? 0;
+
+/** maxSize: the most code tokens a function's body may have; unset, the set's own limit (set.json maxSize), if any. */
+export function codeDomain(set = 'tiny', maxSize?: number): Domain<CodeTask> {
   const dir = join(CODE_DIR, set);
   if (!existsSync(join(dir, 'set.json'))) throw new Error(`unknown coding set ${set}: no ${dir}/set.json`);
-  const meta = JSON.parse(readFileSync(join(dir, 'set.json'), 'utf8')) as { about: string; work: string; targets: Record<string, string>; definitions: string[] };
+  const meta = JSON.parse(readFileSync(join(dir, 'set.json'), 'utf8')) as { about: string; work: string; targets: Record<string, string>; definitions: string[]; maxSize?: number };
+  const limit = maxSize ?? meta.maxSize;
   const tests = JSON.parse(readFileSync(join(dir, 'tests.json'), 'utf8')) as Record<string, [unknown[], Outcome][]>;
   const parts = readFileSync(join(dir, 'reference.py'), 'utf8').split(/\n(?=def )/).map(splitDef).filter((w): w is Written => !!w);
   const names = parts.map((w) => w.name);
-  const uses = (w: Written) => names.filter((n) => n !== w.name && new RegExp(`(?<![\\w.])${n}\\s*\\(`).test(w.proof));
+  const uses = (w: Written) => names.filter((n) => n !== w.name && mentions(w.proof, n));
   // A function may call itself but not be part of a cycle of several: labs add one function at a time, calling only
   // what the library already has, so no function of a cycle could ever be added first.
   const depths = new Map<string, number>();
@@ -87,11 +97,18 @@ export function codeDomain(set = 'tiny'): Domain<CodeTask> {
     name: `${set}.${w.name}`, ns: set, short: w.name, signature: w.signature, reference: w.proof, depth: depth(w.name), area: 'code',
     posted: meta.targets[w.name] ?? '', publicId: meta.targets[w.name] ?? `H-${String(++hidden).padStart(2, '0')}`, uses: uses(w).map((n) => `${set}.${n}`),
   }));
-  for (const t of tasks) if (!tests[t.short]?.length) throw new Error(`coding set ${set}: no tests for ${t.short} (run make_tests.py)`);
+  // Targets are checked by hidden tests; a helper only by its own examples, so a helper may take what JSON cannot
+  // carry (a function to call back).
+  for (const t of tasks) if (t.posted && !tests[t.short]?.length) throw new Error(`coding set ${set}: no tests for target ${t.short} (run make_tests.py)`);
+  // Under a size limit the set must still be solvable: every reference body fits.
+  const over = limit ? tasks.filter((t) => codeSize(t.reference) > limit) : [];
+  if (over.length) throw new Error(`coding set ${set}: limit ${limit} code tokens, but the reference ${over.map((t) => `${t.short} has ${codeSize(t.reference)}`).join(', ')}`);
+  /** Why a function is too long, or null. */
+  const tooLong = (w: Written) => { const n = codeSize(w.proof); return limit && n > limit ? `The body of ${w.name} is ${n} code tokens long; the limit is ${limit} (names, numbers and symbols, not counting the docstring or comments). Move parts of it into helper functions and call them.` : null; };
 
   /** The module a submission runs in: every library function it may call, under the name the library shows, then itself. */
   const moduleOf = (source: string, library: Citable[]) => [...library.filter((c) => c.work).map((c) => renamed(c.work!, c.short)), source].join('\n\n');
-  const called = (source: string, library: Citable[]) => library.filter((c) => new RegExp(`(?<![\\w.])${c.short}\\s*\\(`).test(source.replace(/"""[\s\S]*?"""|'''[\s\S]*?'''/g, ''))).map((c) => c.name);
+  const called = (source: string, library: Citable[]) => library.filter((c) => mentions(source, c.short)).map((c) => c.name);
   const refusedOr = (r: { refused?: string[] }): string[] | null => (r.refused ? r.refused.map((x) => `Not run: ${x}.`) : null);
 
   return {
@@ -109,7 +126,7 @@ export function codeDomain(set = 'tiny'): Domain<CodeTask> {
     fence: 'python',
     comment: '#',
     definitions: meta.definitions.join('\n'),
-    rules: () => 'Code rules: plain Python 3. Not allowed: imports, classes, file or network access, eval or exec, global state, and names that start with an underscore on an object. Call library functions by the names shown; you see what each one promises, not its body. A function must finish within a few seconds.',
+    rules: () => `Code rules: plain Python 3. Not allowed: imports, classes, file or network access, eval or exec, global state, and names that start with an underscore on an object. Call library functions by the names shown; you see what each one promises, not its body. A function must finish within a few seconds.${limit ? ` Every function's body may have at most ${limit} code tokens (names, numbers and symbols; the docstring and comments do not count), about ${Math.round(limit / 8)} short lines: a bigger task must be built from helper functions.` : ''}`,
     replyFormat: (o) => `Each turn, take exactly one action, and reply with exactly one \`\`\`python code block holding exactly one function. A reply looks like this:
 ACTION: target <ID>
 \`\`\`python
@@ -138,7 +155,7 @@ ${o.conjectureBounty !== undefined ? `- To solve a posted conjecture, start your
     parseWritten: splitDef,
     writtenError: () => 'Give one whole function: def <name>(<parameters>): then its docstring and its body.',
     answerBody: (code) => code,
-    size: (work) => work.replace(/#[^\n]*/g, '').match(/[A-Za-z_]\w*|\d+|[^\s\w]/g)?.length ?? 0,
+    size: codeSize,
 
     checkAnswer: async (statement, work, library): Promise<Checked> => {
       const task = tasks.find((t) => t.short === statement.short);
@@ -146,6 +163,8 @@ ${o.conjectureBounty !== undefined ? `- To solve a posted conjecture, start your
       if (!task) return { ok: false, errors: ['That is not a posted function.'], uses: [] };
       if (!w) return { ok: false, errors: ['Give one whole function: def <name>(<parameters>): then its body.'], uses: [] };
       if (w.name !== task.short) return { ok: false, errors: [`The function must be named ${task.short}, as posted.`], uses: [] };
+      const long = tooLong(w);
+      if (long) return { ok: false, errors: [long], uses: [] };
       const cases = tests[task.short];
       const r = await runSandboxed({ source: moduleOf(work, library), function: task.short, cases: cases.map(([args]) => args) });
       const refused = refusedOr(r);
@@ -160,6 +179,8 @@ ${o.conjectureBounty !== undefined ? `- To solve a posted conjecture, start your
       return { ok: true, errors: [], uses: called(work, library), keep: work };
     },
     checkWritten: async (w, library): Promise<Checked> => {
+      const long = tooLong(w);
+      if (long) return { ok: false, errors: [long], uses: [] };
       const source = whole(w.name, w);
       const r = await runSandboxed({ source: moduleOf(source, library), function: w.name, examples: true });
       const refused = refusedOr(r);

@@ -93,10 +93,10 @@ export interface Domain<T extends DomainTask = DomainTask> {
 }
 
 /** The domain a run uses. Runs without the option are Lean runs (every run before 2026-12). */
-export function domainFor(o: { domain?: string; problems?: string }): Domain {
+export function domainFor(o: { domain?: string; problems?: string; maxSize?: number }): Domain {
   const id = o.domain ?? 'lean';
   if (id === 'lean') return leanDomain(o.problems as never) as unknown as Domain;
   // A run with no set named is the smallest one ('main' is the Lean default the harness fills in).
-  if (id === 'code') return codeDomain(o.problems && o.problems !== 'main' ? o.problems : 'tiny') as unknown as Domain;
+  if (id === 'code') return codeDomain(o.problems && o.problems !== 'main' ? o.problems : 'tiny', o.maxSize) as unknown as Domain;
   throw new Error(`unknown domain ${id}; known: lean, code`);
 }
