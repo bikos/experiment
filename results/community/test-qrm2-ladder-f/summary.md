@@ -2,7 +2,9 @@
 
 **Question:** For the same agents, checker and money, does a community prove more targets when value flows back (OSO) than when results are only shared, or kept private until a target is proved?
 
-**Answer:** One run each, no verdict yet. OSO, α 0.2 proved 3.00 targets of 11 a run; Shared library 7.00. Difference: -4.00.
+> **Read this first.** Not a test of OSO; one run each. As in test-qrm2-haiku-3 (section 4x), the run turned on one milestone, M3 (Euclid's lemma): shared proved it and reached 7, OSO did not and stayed at 3. The labs were not shown or paid anything that made OSO's rule matter.
+
+**Numbers as computed:** One run each, no verdict yet. OSO, α 0.2 proved 3.00 targets of 11 a run; Shared library 7.00. Difference: -4.00.
 
 ![Societies compared: targets proved for the money (test-qrm2-ladder-f)](figures/progress.svg)
 

@@ -2,7 +2,9 @@
 
 **Question:** For the same agents, checker and money, does a community prove more targets when value flows back (OSO) than when results are only shared, or kept private until a target is proved?
 
-**Answer:** OSO, α 0.2 proved 4.20 (95% range 1.50 to 6.90) targets of 11 a run; Shared library 7.00 (95% range 7.00 to 7.00). Difference: -2.80 (95% range -5.50 to -0.10).
+> **Read this first.** Not a test of OSO; do not read this as sharing beating OSO. The labs ignored OSO's rule (with the knowledge reward off its prompt differs from the shared library's by one sentence, and no lab mentioned bounties or earnings in about 2,500 turns), so OSO ran as a shared library. Targets proved of 11, 5 runs each: shared 7.0, traditional 5.0, OSO 4.2. Each run's score came down to one milestone, M3 (Euclid's lemma): runs that proved it reached 6–7, the rest stayed at 2–3. Shared proved M3 in 5 of 5 runs, OSO in 2 of 5, a split chance gives about 1 time in 6–12. The 95% range of the difference (−5.5 to −0.1) is too narrow because shared sat at the ceiling of 7. See section 4x.
+
+**Numbers as computed:** OSO, α 0.2 proved 4.20 (95% range 1.50 to 6.90) targets of 11 a run; Shared library 7.00 (95% range 7.00 to 7.00). Difference: -2.80 (95% range -5.50 to -0.10).
 
 ![Societies compared: targets proved for the money (test-qrm2-haiku-3)](figures/progress.svg)
 
