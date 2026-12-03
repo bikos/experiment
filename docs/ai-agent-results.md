@@ -36,7 +36,7 @@ Checked after every run; last checked 2026-12-03, after the first coding run (4w
 - **Bigger problem set (27 targets), model check:** 4 cheap models, each target alone and with its lemmas, 2 attempts each ($3.34). Targets that needed their lemmas (0 of 2 alone, at least 1 of 2 with them): DeepSeek V4.1 Flash 10, GLM-5.3 Flash 8, Qwen 3.7 Flash 16 (but it proved only 27 of 54 even with lemmas), Claude Haiku 5.5 1 (it proved 50 of 54 alone: too strong for this set). Results: `results/pilot/big-panel-*`.
 - **Coding is now a second subject** (section 4w): labs write Python functions checked by hidden tests. The first run only tested the plumbing: all setups solved the 4 easy targets by round 3 with no helpers, so it compares nothing yet.
 - **Haiku labs, QR with milestones, 5 runs each (section 4x): not a test of OSO.** The labs ignored the bounty rule (no lab mentioned it), so OSO ran as the shared library. Shared 7.0 of 11, traditional 5.0, OSO 4.2; each run's score came down to whether it proved M3 (Euclid's lemma), and the split looks like chance.
-- **Coding with a size limit, lang set (section 4y): not a comparison.** A rule (`else if`) was missing from the posted text, so T3 could not be passed and T4 to T6 depend on it; every setup stopped at 2 of 6. Two more rules (the step limit, the optimiser's rules) were missing for T5 and T6. The text is corrected, and coding sets are now checked by an agent that sees only the posted text.
+- **Coding with a size limit, lang set (section 4y): not a comparison.** A rule (`else if`) was missing from the posted text, so T3 could not be passed and T4 to T6 depend on it; every setup stopped at 2 of 6. Two more rules (the step limit, the optimiser's rules) were missing for T5 and T6. On the corrected text one Haiku lab solves all 6 alone for $0.53, so lang is too easy; the db set (16 targets, one lab solves 2 for $1) is the one to compare on. The text is corrected, and coding sets are now checked by an agent that sees only the posted text.
 
 ## Correction: the model's price changed between runs (found 2026-11-13)
 
@@ -586,7 +586,8 @@ Why: on QR, shared and OSO labs read the whole library every turn (about 800 lem
 - **Flow-back:** no lab mentioned bounties, flow-back or credit in any setup (one use of "earn", in traditional), as in 4x.
 - **Two more rules were missing, found afterwards:** an agent given only the posted text (with `else if` added) passed every hidden test of T1 to T4 but failed 1 of T5's 205 (the limit of 10,000 steps was written only in a hidden helper) and 36 of T6's 159 (so were the optimiser's rules). So T5 and T6 were not passable either.
 - **What changed:** the lang text now states all three rules; a second agent, again given only the posted text, passes all 1,070 hidden tests of the six targets. Every coding set is now checked this way before it is run (the db set passed all 2,944 before any run).
-- **Reading:** nothing about the setups. The run should be repeated on the corrected text before any coding comparison.
+- **On the corrected text the set is too easy** (test-lang-haiku-cal3, one Haiku lab, $1): all 6 targets in 48 turns for $0.53 of work, with 30 helpers; 11 of its 12 failed turns were functions over the size limit. One lab needs nobody, so lang cannot separate the setups. The db set can: one Haiku lab with $1 solved 2 of its 16 targets (test-db-haiku-cal).
+- **Reading:** nothing about the setups. The next coding comparison should be on db, with more than $1 a lab.
 
 ## 5. Is the test setup sound? (harness checks)
 
