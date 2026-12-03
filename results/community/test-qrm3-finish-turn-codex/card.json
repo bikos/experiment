@@ -2,7 +2,7 @@
  "id": "test-qrm3-finish-turn-codex",
  "kind": "race",
  "date": "2026-12-03",
- "title": "Societies compared: targets proved for the money (test-qrm3-finish-turn-codex)",
+ "title": "The same check with GPT-6 Luna labs through the Codex login: four setups with money following earnings (f 0.5), 4 labs, $0.18 a lab, 60 rounds, one run each (Dec 3)",
  "ranAt": "2026-12-03T21:36:38.457Z",
  "design": {
   "question": "For the same agents, checker and money, does a community prove more targets when value flows back (OSO) than when results are only shared, or kept private until a target is proved?",
@@ -12,7 +12,7 @@
   "better": "higher",
   "runs": "1 run per setup, not paired"
  },
- "answer": "One run each, no verdict yet. OSO, α 0.8 proved 0.00 targets of 14 a run; Shared library 0.00. Difference: 0.00. OSO, α 0.2 proved 0.00 targets of 14 a run; Shared library 0.00. Difference: 0.00.",
+ "answer": "Passed, but a weak test: GPT-6 Luna proved no target in any setup, so nothing was earned, every lab got the same money, and money was rarely tight. No turn was cut short by round funding in 960 turns; all 815 refused first tries got another try (113 then accepted). One lab ended $0.0025 over its money; all four audits balance (with nothing paid out); one turn failed because the lab tried to use a tool. The Haiku check (test-qrm3-finish-turn-haiku) is the real test.",
  "table": [
   {
    "society": "Traditional",
@@ -67,5 +67,6 @@
  ],
  "cost": "$2.53 as charged",
  "page": "results/community/test-qrm3-finish-turn-codex/summary.md",
- "chart": "results/community/test-qrm3-finish-turn-codex/figures/progress.svg"
+ "chart": "results/community/test-qrm3-finish-turn-codex/figures/progress.svg",
+ "numbers": "One run each, no verdict yet. OSO, α 0.8 proved 0.00 targets of 14 a run; Shared library 0.00. Difference: 0.00. OSO, α 0.2 proved 0.00 targets of 14 a run; Shared library 0.00. Difference: 0.00."
 }
