@@ -608,6 +608,7 @@ test('round funding lets a started turn search and repair, then charges it befor
     const action = await c.act(0, 1, async () => ({
       text: calls++ === 0 ? 'ACTION: search add' : attempt,
       content: 'reply',
+      stop: 'stop',
       usage: { input: 1, output: 4, cacheRead: 0, cacheWrite: 0 },
     }), (usage) => usage.output * 0.002, () => {});
     assert.equal(calls, follow === undefined ? 1 : 4);
