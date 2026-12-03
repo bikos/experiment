@@ -177,6 +177,18 @@ test('GitHub fails to close a recorded pull request: the next run closes it with
   assert.equal(prs.find((p) => p.number === a)!.state, 'CLOSED');
 });
 
+test('GitHub fails to hand over a submission file: the proof is not recorded as a failure, the next run records it', () => {
+  const w = world();
+  const a = w.submit('alice', [lemma(1)]);
+  w.once('contents', a, 'fail');
+  w.apply();
+  assert.equal(w.gh().prs.find((p) => p.number === a)!.state, 'OPEN');
+  w.settle();
+  const { lib, log } = w.sound();
+  assert.equal(lib.length, 1);
+  assert.equal(log.length, 1);
+});
+
 test('a pull request whose check has not passed is left alone', () => {
   const w = world();
   const a = w.submit('alice', [lemma(1)], { checked: false });

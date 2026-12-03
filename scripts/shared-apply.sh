@@ -33,8 +33,10 @@ while read -r run head; do
   opened=$(gh pr view "$pr" --repo "$repo" --json createdAt --jq .createdAt)
   mkdir -p "$work/prfiles"
   gh api "repos/$repo/pulls/$pr/files" --paginate --jq '.[] | select(.filename | startswith("shared-run/submissions/")) | .filename' | while read -r f; do
-    gh api "repos/$repo/contents/$f?ref=$head" --jq .content | base64 -d > "$work/prfiles/$(basename "$f")" || true
+    c=$(gh api "repos/$repo/contents/$f?ref=$head" --jq .content) && [ -n "$c" ] && echo "$c" | base64 -d > "$work/prfiles/$(basename "$f")" || touch "$work/fetch-failed"
   done
+  # A file that could not be fetched would make a good proof look like one that does not match its pull request.
+  [ -f "$work/fetch-failed" ] && { echo "could not fetch the files of #$pr: left for the next run"; continue; }
   # One bad pull request must not block the others: skip it, and the next run tries it again. `apply` writes the
   # verdicts back as recorded (a lemma another lab got in first is no longer a pass), and records a pull request
   # once: for one already recorded (closing it failed last time) it changes nothing.
