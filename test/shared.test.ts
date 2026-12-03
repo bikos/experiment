@@ -30,3 +30,15 @@ test('posted step lists are well formed: ids unique, "after" names earlier steps
     for (const s of l.steps) assert.ok(s.statement && !s.statement.includes(':='), `${l.target} ${s.id}`);
   }
 });
+
+test('lab issues: a title is done once its target or posted step is proved', async () => {
+  const { doneBy } = await import('../scripts/shared-labs.ts');
+  const s = {
+    targets: [{ id: '23.variants.n1', solvedBy: 'bikos' }, { id: '1052.even_of_isUnitaryPerfect', solvedBy: null }],
+    steps: [{ target: '1052.even_of_isUnitaryPerfect', steps: [{ id: 'S1a', provedBy: { name: 'OSO.L17', lab: 'himalayajung' } }, { id: 'S2c', provedBy: null }] }],
+  };
+  assert.match(doneBy('Lab: working on 23.variants.n1', s)!, /proved by @bikos/);
+  assert.match(doneBy('Lab: working on 1052 lemma step_1052_S1a', s)!, /step S1a .* \(OSO\.L17\)/);
+  assert.equal(doneBy('Lab: working on 1052 lemma step_1052_S2c', s), null);
+  assert.equal(doneBy('Lab: working on 1052.even_of_isUnitaryPerfect', s), null);
+});

@@ -1,0 +1,31 @@
+# The OSO shared run: close "Lab:" issues whose work is over (its target or step is proved, or 3 days with no update),
+# with a comment saying why. Reads master's shared-run/state/summary.json; runs no Lean and no submitted code.
+name: Shared run labs
+on:
+  workflow_run:
+    workflows: ['Shared run apply']
+    types: [completed]
+  schedule:
+    - cron: '41 */6 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: shared-labs
+  cancel-in-progress: false
+jobs:
+  tidy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node scripts/shared-labs.ts
+        env:
+          GH_TOKEN: ${{ github.token }}
