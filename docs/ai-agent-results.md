@@ -4,7 +4,7 @@ Last updated: 2026-12-03. Every result here has its own page under `results/` (t
 
 ## TL;DR
 
-Checked after every run; last checked 2026-12-03, after the first coding run (4w), the Claude Haiku runs on QR with milestones (4x) and the lang coding run (4y); before that 2026-11-29, after E1 (4k), the Fermat runs (4l, 4m), the QR test run (4n), the replay test of the prompt fix (4o), the first QR comparison (4p), labs choose on QR (4q) and the stopped fair QR run qr-4 (4v).
+Checked after every run; last checked 2026-12-03, after the first coding run (4w), the Claude Haiku runs on QR with milestones (4x) the lang coding run (4y) and the first db coding run (4z); before that 2026-11-29, after E1 (4k), the Fermat runs (4l, 4m), the QR test run (4n), the replay test of the prompt fix (4o), the first QR comparison (4p), labs choose on QR (4q) and the stopped fair QR run qr-4 (4v).
 
 - **Lemmas help weak models.** DeepSeek proves 4 of 16 targets alone, 12 of 16 with the lemmas they need.
 - **Sharing lets labs build on each other** (Spend all: 2.2 results a run in the shared library, 0.4 under traditional), but it has not raised targets proved. A plain shared library gets this too, so it is not unique to OSO. **Repeated work is not a general result:** traditional labs proved the same lemma about 20 times a run in the small cheap race (5 runs), but only 0.4 times in Spend all (20 runs per setup; shared library 0.2).
@@ -37,6 +37,7 @@ Checked after every run; last checked 2026-12-03, after the first coding run (4w
 - **Coding is now a second subject** (section 4w): labs write Python functions checked by hidden tests. The first run only tested the plumbing: all setups solved the 4 easy targets by round 3 with no helpers, so it compares nothing yet.
 - **Haiku labs, QR with milestones, 5 runs each (section 4x): not a test of OSO.** The labs ignored the bounty rule (no lab mentioned it), so OSO ran as the shared library. Shared 7.0 of 11, traditional 5.0, OSO 4.2; each run's score came down to whether it proved M3 (Euclid's lemma), and the split looks like chance.
 - **Coding with a size limit, lang set (section 4y): not a comparison.** A rule (`else if`) was missing from the posted text, so T3 could not be passed and T4 to T6 depend on it; every setup stopped at 2 of 6. Two more rules (the step limit, the optimiser's rules) were missing for T5 and T6. On the corrected text one Haiku lab solves all 6 alone for $0.53, so lang is too easy; the db set (16 targets, one lab solves 2 for $1) is the one to compare on. The text is corrected, and coding sets are now checked by an agent that sees only the posted text.
+- **Coding, db set, first look (section 4z, one run each):** every setup solved all 16 targets. Work to get there: traditional $2.58, shared library $1.86, OSO α 0.2 $1.84. A lead that sharing at once saves work in coding; OSO equals the shared library, and no lab mentioned flow-back. Five runs each follow.
 
 ## Correction: the model's price changed between runs (found 2026-11-13)
 
@@ -588,6 +589,20 @@ Why: on QR, shared and OSO labs read the whole library every turn (about 800 lem
 - **What changed:** the lang text now states all three rules; a second agent, again given only the posted text, passes all 1,070 hidden tests of the six targets. Every coding set is now checked this way before it is run (the db set passed all 2,944 before any run).
 - **On the corrected text the set is too easy** (test-lang-haiku-cal3, one Haiku lab, $1): all 6 targets in 48 turns for $0.53 of work, with 30 helpers; 11 of its 12 failed turns were functions over the size limit. One lab needs nobody, so lang cannot separate the setups. The db set can: one Haiku lab with $1 solved 2 of its 16 targets (test-db-haiku-cal).
 - **Reading:** nothing about the setups. The next coding comparison should be on db, with more than $1 a lab.
+
+## 4z. Coding, db set: first look (one run each, 2026-12-03)
+
+[Summary](../results/community/code-db-haiku-1/summary.md). **A first look, not a comparison: one run each, and the measure fixed in advance hit its ceiling.**
+
+- **Setup:** the db set (a small SQL database, 98 functions of at most 200 code tokens, 16 targets), traditional, shared library and OSO α 0.2; 4 Claude Haiku labs through Claude Code, $3 of work each at list price, up to 300 rounds, all three at once. A run ends when every target is solved.
+- **Measure fixed before the run: targets solved, of 16.** Every setup solved all 16, so it says nothing.
+- **Work to solve all 16 (looked at afterwards):** traditional $2.58 in 56 rounds (224 turns), shared library $1.86 in 40 rounds (160 turns), OSO α 0.2 $1.84 in 41 rounds (164 turns). Sharing at once finished for about 28% less work than traditional; OSO and the shared library were the same.
+- **Where traditional's extra work went:** helpers. Its labs had 180 helpers accepted against 104 and 110, because each lab wrote its own until a target was solved. Built on another lab's function: 58, 82, 80.
+- **Targets solved again after they were done:** 8, 21 and 29. With everything public, labs still re-solved finished targets; that is wasted work in the sharing setups too.
+- **The one-lab calibration misled:** one lab with $1 solved 2 of 16 (test-db-haiku-cal), yet four labs finished everything for $0.46 to $0.65 a lab. That lab lost 30 of 53 turns to the size limit; here 9 to 18 of 160 to 224 turns failed. One lab, one run: it was a poor guide.
+- **Flow-back:** no lab mentioned bounties, flow-back, credit or earning in any setup. OSO ran as the shared library, as in 4x and 4y.
+- **Reading:** a lead that sharing at once saves work on a coding project, and nothing about flow-back. One run each.
+- **Next:** code-db-haiku-2, five runs per setup, with the work spent when the 16th target is solved as the measure fixed in advance.
 
 ## 5. Is the test setup sound? (harness checks)
 
