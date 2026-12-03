@@ -6,6 +6,7 @@ Last updated: 2026-12-03. Every result here has its own page under `results/` (t
 
 Checked after every run; last checked 2026-12-03, after the first coding run (4w), the Claude Haiku runs on QR with milestones (4x) the lang coding run (4y), the first db coding run (4z) and QR with money following earnings (4aa); before that 2026-11-29, after E1 (4k), the Fermat runs (4l, 4m), the QR test run (4n), the replay test of the prompt fix (4o), the first QR comparison (4p), labs choose on QR (4q) and the stopped fair QR run qr-4 (4v).
 
+- **Database repeat (4ab):** all 15 runs hit the Claude Code usage limit before solving all 16 targets. The planned comparison of work to finish is unresolved.
 - **Lemmas help weak models.** DeepSeek proves 4 of 16 targets alone, 12 of 16 with the lemmas they need.
 - **Sharing lets labs build on each other** (Spend all: 2.2 results a run in the shared library, 0.4 under traditional), but it has not raised targets proved. A plain shared library gets this too, so it is not unique to OSO. **Repeated work is not a general result:** traditional labs proved the same lemma about 20 times a run in the small cheap race (5 runs), but only 0.4 times in Spend all (20 runs per setup; shared library 0.2).
 - **Flow-back (OSO's own rule): no clear gain in targets proved yet.** Against the shared library, OSO α 0.2 proved about the same: +0.4 (Spend all), +0.5 (Fair-prompt check), +0.0 (May quit), all with ranges that include zero.
@@ -621,6 +622,20 @@ Why: on QR, shared and OSO labs read the whole library every turn (about 800 lem
 - **The check before the run missed it.** test-qrm3-follow-check passed every rule set for it (a bounty by round 5, flow-back reaching all four OSO labs, different spreads of money), but 30 to 36% of its turns already ended with no second try. That was not one of the rules.
 - **Reading:** nothing about flow-back as such. A lead about funding: when money follows earnings and is released a little each round, one lab holding most of it got further than four labs sharing it, because only that lab could afford to retry.
 - **What changes next:** a round's equal share must pay for a whole turn with its retries (fewer, larger rounds, or let a turn that has started finish), with the share of turns cut short as a rule in the check run. Then repeat, 5 runs per setup.
+
+## 4ab. Coding, database repeat interrupted by the Claude Code limit (2026-12-03)
+
+- **Design:** four Haiku labs per run, five runs per setup. Each run had a $12 work budget and up to 300 rounds. The measure fixed in advance was work to solve all 16 targets, with $12 assigned to runs that did not finish.
+- **Interruption:** every run hit Claude Code's five-hour usage limit. The harness kept trying through round 300. It logged 16,197 errors from the limit and spent $24.09 across all runs. All 15 spending ledgers passed their audits.
+- **Planned measure:** 0 of 15 runs finished. Assigning $12 per run produces a tie by the scoring rule. The provider stopped the work before any run reached its $12 work budget, so this does not estimate the work needed to finish.
+
+| Setup | Targets at interruption, by run | Mean (95% range) | Mean work spent |
+| --- | --- | --- | --- |
+| Traditional | 7, 7, 9, 8, 10 | 8.2 (6.6 to 9.8) | $1.31 |
+| Shared library | 12, 7, 13, 3, 11 | 9.2 (4.0 to 14.4) | $1.72 |
+| OSO α 0.2 | 10, 10, 12, 6, 14 | 10.4 (6.7 to 14.1) | $1.79 |
+
+- **Reading:** the target counts describe where interrupted runs stopped. Labs did different amounts of work before the limit hit. The repeat leaves the first database run's lead about early sharing unresolved.
 
 ## 5. Is the test setup sound? (harness checks)
 
