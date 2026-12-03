@@ -12,7 +12,7 @@
   "better": "higher",
   "runs": "1 run per setup, not paired"
  },
- "answer": "One run each, no verdict yet. OSO, α 0.2 proved 3.00 targets of 11 a run; Shared library 7.00. Difference: -4.00.",
+ "answer": "Not a test of OSO; one run each. As in test-qrm2-haiku-3 (section 4x), the run turned on one milestone, M3 (Euclid's lemma): shared proved it and reached 7, OSO did not and stayed at 3. The labs were not shown or paid anything that made OSO's rule matter.",
  "table": [
   {
    "society": "Shared library",
@@ -45,5 +45,6 @@
  ],
  "cost": "$2.00 as charged",
  "page": "results/community/test-qrm2-ladder-f/summary.md",
- "chart": "results/community/test-qrm2-ladder-f/figures/progress.svg"
+ "chart": "results/community/test-qrm2-ladder-f/figures/progress.svg",
+ "numbers": "One run each, no verdict yet. OSO, α 0.2 proved 3.00 targets of 11 a run; Shared library 7.00. Difference: -4.00."
 }
