@@ -73,3 +73,25 @@ test('coding community: stand-in labs solve every target, and value flows back t
   // The run's manifest records the coding set's own files, not Lean's.
   assert.deepEqual(Object.keys(JSON.parse(readFileSync(join(root, 'code-oso', 'manifest.json'), 'utf8')).problems.files), ['code/tiny/reference.py', 'code/tiny/tests.json', 'code/tiny/set.json', 'code/runner.py']);
 });
+
+// The lang set: a small programming language in five layers, made to need helpers (the tiny set did not).
+const lang = codeDomain('lang');
+const langSource = (short: string) => lang.referenceWork(lang.tasks.find((t) => t.short === short)!, new Map());
+const langLibrary = (without: string[] = []): Citable[] => lang.tasks.filter((t) => !without.includes(t.short)).map((t) => ({ name: t.name, ns: t.ns, short: t.short, signature: t.signature, work: langSource(t.short) }));
+
+test('lang set: six targets on a map with no cycles; the interpreter is the deepest', () => {
+  assert.equal(lang.tasks.length, 30);
+  assert.deepEqual(lang.tasks.filter((t) => t.posted).map((t) => `${t.publicId} ${t.short}`), ['T1 tokenize', 'T2 parse_expression', 'T3 parse_program', 'T4 check_program', 'T5 run_program', 'T6 optimize_program']);
+  const depth = (s: string) => lang.tasks.find((t) => t.short === s)!.depth;
+  assert.ok(depth('run_program') > depth('parse_program') && depth('parse_program') > depth('tokenize'), `depths ${lang.tasks.map((t) => `${t.short} ${t.depth}`).join(', ')}`);
+  assert.deepEqual(lang.tasks.find((t) => t.short === 'run_program')!.uses.sort(), ['lang.check_program', 'lang.exec_statements', 'lang.parse_program', 'lang.tokenize']);
+});
+
+test('lang set: every reference function passes its hidden tests and its own examples', { skip: !sandbox, timeout: 120_000 }, async () => {
+  for (const t of lang.tasks) {
+    const lib = langLibrary([t.short]);
+    const a = await lang.checkAnswer(t, langSource(t.short), lib);
+    assert.ok(a.ok, `${t.short}: ${a.errors[0]}`);
+    assert.ok((await lang.checkWritten(lang.parseWritten(langSource(t.short))!, lib)).ok, `${t.short}: its docstring examples`);
+  }
+});

@@ -70,7 +70,18 @@ export function codeDomain(set = 'tiny'): Domain<CodeTask> {
   const parts = readFileSync(join(dir, 'reference.py'), 'utf8').split(/\n(?=def )/).map(splitDef).filter((w): w is Written => !!w);
   const names = parts.map((w) => w.name);
   const uses = (w: Written) => names.filter((n) => n !== w.name && new RegExp(`(?<![\\w.])${n}\\s*\\(`).test(w.proof));
-  const depth = (name: string): number => 1 + Math.max(0, ...uses(parts.find((w) => w.name === name)!).map(depth));
+  // A function may call itself but not be part of a cycle of several: labs add one function at a time, calling only
+  // what the library already has, so no function of a cycle could ever be added first.
+  const depths = new Map<string, number>();
+  const depth = (name: string, open = new Set<string>()): number => {
+    if (depths.has(name)) return depths.get(name)!;
+    if (open.has(name)) throw new Error(`coding set ${set}: ${[...open, name].join(' → ')} call each other in a cycle; a lab could never add the first of them`);
+    open.add(name);
+    const d = 1 + Math.max(0, ...uses(parts.find((w) => w.name === name)!).map((n) => depth(n, open)));
+    open.delete(name);
+    depths.set(name, d);
+    return d;
+  };
   let hidden = 0;
   const tasks: CodeTask[] = parts.map((w) => ({
     name: `${set}.${w.name}`, ns: set, short: w.name, signature: w.signature, reference: w.proof, depth: depth(w.name), area: 'code',

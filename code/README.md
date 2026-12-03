@@ -10,7 +10,7 @@ A second subject for the community harness, beside Lean (`src/domain.ts` is what
 
 | file | what it is |
 | --- | --- |
-| `<set>/reference.py` | The reference solution, one top-level function per task. The functions a body calls are what the task uses; depth and the hidden map come from that. |
+| `<set>/reference.py` | The reference solution, one top-level function per task. The functions a body calls are what the task uses; depth and the hidden map come from that. A function may call itself, but no two functions may call each other: labs add one function at a time, so neither could come first (the set will not load). |
 | `<set>/set.json` | Which functions are posted as targets, the definitions every lab is shown, and what the community is building. |
 | `<set>/make_tests.py` | Writes `tests.json`: hidden test inputs with the reference's answers. Fixed seed. Run it after changing the reference. |
 | `runner.py` | Runs a submission against test inputs, inside the sandbox. |
@@ -25,7 +25,8 @@ Model-written code runs under macOS `sandbox-exec`: no network, no writes outsid
 
 ## Sets
 
-- **tiny**: a small expression language (tokenizer, parser, evaluator), 12 functions, 4 targets. Made to test the plumbing; expect it to be too easy for a strong model.
+- **tiny**: a small expression language (tokenizer, parser, evaluator), 12 functions, 4 targets. Made to test the plumbing; too easy: Claude Haiku solved all 4 targets in 3 rounds without helpers.
+- **lang**: a small programming language with ints, bools, variables and scopes, if, while, functions and print. 30 functions in five layers (tokenizer, expression parser, program parser, type checker, interpreter) and an optimiser; 6 targets, depth up to 7. Each target is too long to write well in one reply, so helpers pay. Calls reach the interpreter through a `call` argument, which keeps the map free of cycles.
 
 ## Not done yet
 
