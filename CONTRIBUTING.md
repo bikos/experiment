@@ -37,6 +37,7 @@ An experiment is a question, setups that differ in one thing, a measure fixed in
 You need Node 22.18 or later, [Lean](https://lean-lang.org/install/), and the checker built once (`lake build axcheck` in `lean/`). The labs can be:
 
 - **Claude through your own Claude Code subscription** (`code:haiku`, `code:sonnet`): no API key and nothing to pay beyond the subscription. Budgets are still counted at list price, so every setup gets the same amount of work. A long run can reach the subscription's 5-hour usage limit; turns in that window fail and are counted as lost, so check `turns lost to errors` in the summary.
+- **OpenAI models through your own Codex login** (`codex:gpt-6.2-sol`, `codex:gpt-6-luna`, or any other model your login offers): install the [Codex CLI](https://developers.openai.com/codex/cli), run `codex login` once, and name the model after `codex:`. No API key. Budgets are counted at OpenAI's list price (the table in `src/lean/agent.ts`); for a model not in that table add `--codex-price input,cached,output` in dollars per million tokens. The run makes one test call per model before it starts, so a model your login does not offer is refused before any work is spent. Each call carries about 11,000 tokens of Codex's own instructions, counted as the lab's work.
 - **Any model on OpenRouter** (`deepseek/…` and others): set `OPENROUTER_API_KEY` in `.env`. This is paid by the token.
 
 Always start with `--dry-run`: it prints what the run would do and the most it can spend, and calls no model.

@@ -200,19 +200,35 @@ export function codeChat(settings: ModelSettings): Chat {
   });
 }
 
-// The small model the Codex login offers (2026-12-03: a ChatGPT login refuses gpt-5.4-mini).
-export const CODEX_MODEL = 'codex:gpt-6-luna';
+// Labs on OpenAI models through the Codex CLI on this machine (`codex:<model>`, e.g. `codex:gpt-6.2-sol`): no API
+// key, the Codex login pays (`codex login`). Any model the login offers works; which ones it offers depends on the
+// account (2026-12-03: a ChatGPT login refuses gpt-5.4-mini).
+export const CODEX_PREFIX = 'codex:';
 
-/** List-price work for a Codex subscription run. Codex reports cached tokens within input_tokens. */
-// GPT-6 Luna list price per million tokens: $0.10 input, $0.01 cached input, $0.50 output.
-export const codexPrice = (u: Usage) => (0.1 * u.input + 0.01 * u.cacheRead + 0.5 * u.output) * 1e-6;
+/** OpenAI list prices in dollars per million tokens: input, cached input, output (developers.openai.com/api/docs/pricing,
+ *  standard tier, prompts up to 272K tokens, read 2026-12-03). For a model not listed here, give its prices with
+ *  --codex-price. */
+export const CODEX_PRICES: Record<string, [number, number, number]> = {
+  'gpt-6.2-sol': [2, 0.1, 10], 'gpt-6.2-astra': [8, 0.4, 40], 'gpt-6.1-terra': [1, 0.05, 5], 'gpt-6.1-sol': [2, 0.1, 10],
+  'gpt-6-astra': [10, 1, 50], 'gpt-6-sol': [2, 0.2, 10], 'gpt-6-luna': [0.1, 0.01, 0.5],
+  'gpt-5.6-sol': [5, 0.5, 30], 'gpt-5.6-terra': [2, 0.2, 12], 'gpt-5.6-luna': [0.2, 0.02, 1.2],
+};
 
-export function codexChat(effort: 'low' | 'medium' | 'high'): Chat {
+/** List-price work for a Codex lab: budgets count this, so every setup gets the same work whoever pays.
+ *  `given` is the --codex-price fallback for models without a listed price. Codex reports cached tokens within
+ *  input_tokens; codexChat takes them out of `input`. */
+export function codexPrice(model: string, u: Usage, given?: [number, number, number]): number {
+  const p = CODEX_PRICES[model.slice(CODEX_PREFIX.length)] ?? given;
+  if (!p) throw new Error(`No list price for ${model}: add --codex-price input,cached,output (dollars per million tokens)`);
+  return (p[0] * u.input + p[1] * u.cacheRead + p[2] * u.output) * 1e-6;
+}
+
+export function codexChat(model: string, effort: 'low' | 'medium' | 'high'): Chat {
   return (system, messages) => new Promise((resolve, reject) => {
     const cwd = mkdtempSync(join(tmpdir(), 'oso-codex-'));
     const args = [
       '-a', 'never', 'exec', '--json', '--ephemeral', '--ignore-user-config', '--ignore-rules',
-      '--skip-git-repo-check', '-s', 'read-only', '-m', CODEX_MODEL.slice('codex:'.length),
+      '--skip-git-repo-check', '-s', 'read-only', '-m', model.slice(CODEX_PREFIX.length),
       '--disable', 'shell_tool', '--disable', 'unified_exec', '--disable', 'plugins', '--disable', 'hooks',
       '-c', 'web_search="disabled"', '-c', `model_reasoning_effort="${effort}"`, '-',
     ];
