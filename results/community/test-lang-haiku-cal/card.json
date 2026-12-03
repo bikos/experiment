@@ -1,0 +1,37 @@
+{
+ "id": "test-lang-haiku-cal",
+ "kind": "race",
+ "date": "2026-12-03",
+ "title": "Societies compared: targets proved for the money (test-lang-haiku-cal)",
+ "ranAt": "2026-12-03T01:45:42.632Z",
+ "design": {
+  "question": "For the same agents, checker and money, does a community prove more targets when value flows back (OSO) than when results are only shared, or kept private until a target is proved?",
+  "compare": "Single agent",
+  "fixed": "the same 1 agents (the single agent: the first, with all the money), $1.00 in all, Lean checks every proof",
+  "measure": "targets proved by the end of a run, of 6; money to reach 2 targets is shown beside it",
+  "better": "higher",
+  "runs": "1 run per setup, not paired"
+ },
+ "answer": "Most targets proved: Single agent, 6.00 of 6.",
+ "table": [
+  {
+   "society": "Single agent",
+   "OSO parameters": "never shared · α 1 · m 0 · m_bit 0 · f 0 · one lab, all the money",
+   "targets proved": "6.00 ± 0.00 of 6",
+   "money to 2 targets": "$0.00 (1 of 1 got there)",
+   "spent": "$0.07",
+   "lemmas proved": "0.00",
+   "built on another lab": "0.00",
+   "lemmas proved twice": "0.00",
+   "targets proved twice": "0.00"
+  }
+ ],
+ "caveats": [
+  "Labs could not stop early: each worked until its money or the rounds ran out, so setups are compared at the same money spent.",
+  "Rewards differ from the current simulation model: the knowledge reward is off (the simulation pays 1 per new bit since v5): Lean has no agreed measure of a result's new knowledge yet, see docs/design.md; value flowing back is split by the lines each parent saves (its own proof's length in symbols), a stand-in for the work it saves (1/p) in the simulation.",
+  "Table values are mean ± standard deviation over runs. Above: means with 95% ranges (Student t), and differences between setups with their 95% ranges; runs are not paired."
+ ],
+ "cost": "$0.07 as charged",
+ "page": "results/community/test-lang-haiku-cal/summary.md",
+ "chart": "results/community/test-lang-haiku-cal/figures/progress.svg"
+}

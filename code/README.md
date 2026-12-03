@@ -26,7 +26,7 @@ Model-written code runs under macOS `sandbox-exec`: no network, no writes outsid
 ## Sets
 
 - **tiny**: a small expression language (tokenizer, parser, evaluator), 12 functions, 4 targets. Made to test the plumbing; too easy: Claude Haiku solved all 4 targets in 3 rounds without helpers.
-- **lang**: a small programming language with ints, bools, variables and scopes, if, while, functions and print. 30 functions in five layers (tokenizer, expression parser, program parser, type checker, interpreter) and an optimiser; 6 targets, depth up to 7. Each target is too long to write well in one reply, so helpers pay. Calls reach the interpreter through a `call` argument, which keeps the map free of cycles.
+- **lang**: a small programming language with ints, bools, variables and scopes, if, while, functions and print. 30 functions in five layers (tokenizer, expression parser, program parser, type checker, interpreter) and an optimiser; 6 targets, depth up to 7. Each target is too long to write well in one reply, so helpers pay. Calls reach the interpreter through a `call` argument, which keeps the map free of cycles. **Also too easy for Claude Haiku:** one lab alone solved all 6 targets in 8 rounds with no helpers of its own, writing each target in one reply and calling the targets it had already solved (results/community/test-lang-haiku-cal). Size alone does not make labs need each other in code: a model writes a 100-line function as readily as a 10-line one.
 
 ## Not done yet
 
