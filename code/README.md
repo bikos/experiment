@@ -35,7 +35,7 @@ Model-written code runs under macOS `sandbox-exec`: no network, no writes outsid
 
 ## Checking a set before it is run
 
-A target must be passable from what labs are shown: the definitions and the posted docstrings. The reference's own tests cannot show that, because the reference knows rules that may be written only in hidden helpers' docstrings (this happened: see lang above). So before a set is used, an agent that is given only the posted text writes the targets, and its code is run against the hidden tests; every failure is a rule to add to the definitions or a test to drop.
+A target must be passable from what labs are shown: the definitions and the posted docstrings. The reference's own tests cannot show that, because the reference knows rules that may be written only in hidden helpers' docstrings (this happened: see lang above). So before a set is used, an agent that is given only the posted text writes the targets, and its code is run against the hidden tests; every failure is a rule to add to the definitions or a test to drop. `node scripts/code-blind-check.ts spec <set> <folder>` writes that text and the agent's task; `node scripts/code-blind-check.ts score <set> <solution.py>` runs the hidden tests on what the agent wrote.
 
 ## Not done yet
 
