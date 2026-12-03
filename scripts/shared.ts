@@ -6,7 +6,7 @@
 //   node scripts/shared.ts board                    the board (shared-run/state/board.json) from the pinned sources;
 //                                                   step lists (shared-run/steps/*.json) go into summary.json
 //   node scripts/shared.ts check <file.json> ...    checks submissions; prints verdicts (--out verdicts.json)
-//   node scripts/shared.ts apply <verdicts.json> --lab <github user> --pr <n> --files <dir>
+//   node scripts/shared.ts apply <verdicts.json> --lab <github user> --pr <n> --files <dir> [--out <verdicts.json>]
 //                                                   (--files: the pull request's submission files, fetched by
 //                                                   the trusted workflow; a verdict counts only if it matches one)
 //   node scripts/shared.ts credit                   recomputes credit from the library
@@ -208,7 +208,16 @@ if (cmd === 'board') {
   const verdicts: Verdict[] = JSON.parse(readFileSync(args[0], 'utf8'));
   const lab = flag('--lab'), pr = Number(flag('--pr')), dir = flag('--files'), prAt = flag('--pr-at') ?? null;
   if (!lab || !IDENT.test(lab.replace(/-/g, '_'))) throw new Error('--lab <github user> is required');
-  const lib = library(), log = read<object[]>(join(STATE, 'verdicts.json'), []), at = new Date().toISOString();
+  const lib = library(), log = read<{ pr: number; ok: boolean; errors: string[]; [k: string]: unknown }[]>(join(STATE, 'verdicts.json'), []), at = new Date().toISOString();
+  const out = (vs: Verdict[]) => { if (flag('--out')) writeFileSync(flag('--out')!, JSON.stringify(vs, null, 1)); };
+  // A pull request is recorded once. If it comes again (it was recorded but closing it failed), nothing changes;
+  // the verdicts go back as they were recorded, so the comment says the same as the record.
+  const earlier = pr ? log.filter((v) => v.pr === pr) : [];
+  if (earlier.length) {
+    out(verdicts.map((v, i) => ({ ...v, ok: earlier[i]?.ok ?? false, errors: earlier[i]?.errors ?? v.errors })));
+    console.log(`#${pr} is already recorded; nothing changed`);
+    process.exit(0);
+  }
   // The verdicts come from the check job, where the submission's Lean ran: trust a pass only if its submission
   // is exactly a file of the pull request (fetched here from GitHub) and passes the text rules again.
   const fromPr = dir ? readdirSync(dir).filter((f) => f.endsWith('.json')).map((f) => { try { return JSON.stringify(JSON.parse(readFileSync(join(dir, f), 'utf8'))); } catch { return ''; } }) : null;
@@ -232,6 +241,7 @@ if (cmd === 'board') {
   write(join(STATE, 'library.json'), lib);
   write(join(STATE, 'verdicts.json'), log);
   summarize();
+  out(verdicts);
   console.log(`applied ${verdicts.length} verdict(s) for ${lab}; library has ${lib.length}`);
 } else if (cmd === 'audit') {
   // Check every library entry again, each against only the entries before it: anyone can confirm the whole library.

@@ -10,15 +10,14 @@ repo=$GITHUB_REPOSITORY
 git config user.name "oso-shared-run"
 git config user.email "shared-run@users.noreply.github.com"
 # master is protected (every change by pull request, CI must pass), so verdicts go on the branch shared-run/state and
-# reach master through one pull request that merges itself when CI passes. A pull request still open from an earlier
-# run is carried on, so nothing is lost if one waits; a state branch left from a closed one is started again.
+# reach master through one pull request that merges itself when CI passes. Verdicts on that branch that master does
+# not have yet are carried on, whether or not their pull request is still open (it can merge, or be closed, while a
+# run is under way), so nothing recorded is dropped.
 state=shared-run/state
 git fetch -q origin master
-statepr=$(gh pr list --repo "$repo" --state open --head "$state" --json number --jq '.[0].number // empty')
-if [ -n "$statepr" ]; then
-  git fetch -q origin "$state"
+if git fetch -q origin "$state" 2>/dev/null && ! git merge-base --is-ancestor "origin/$state" origin/master; then
   git checkout -q -B "$state" "origin/$state"
-  git merge -q --no-edit origin/master
+  git merge -q --no-edit origin/master || { git merge --abort; echo "shared-run/state no longer merges with master: needs a person"; exit 1; }
 else
   git checkout -q -B "$state" origin/master
 fi
@@ -36,8 +35,10 @@ while read -r run head; do
   gh api "repos/$repo/pulls/$pr/files" --paginate --jq '.[] | select(.filename | startswith("shared-run/submissions/")) | .filename' | while read -r f; do
     gh api "repos/$repo/contents/$f?ref=$head" --jq .content | base64 -d > "$work/prfiles/$(basename "$f")" || true
   done
-  # One bad pull request must not block the others: skip it, and the next run tries it again.
-  node scripts/shared.ts apply "$work/verdicts.json" --lab "$lab" --pr "$pr" --pr-at "$opened" --files "$work/prfiles" || { echo "could not record #$pr"; git checkout -q -- shared-run/state; continue; }
+  # One bad pull request must not block the others: skip it, and the next run tries it again. `apply` writes the
+  # verdicts back as recorded (a lemma another lab got in first is no longer a pass), and records a pull request
+  # once: for one already recorded (closing it failed last time) it changes nothing.
+  node scripts/shared.ts apply "$work/verdicts.json" --lab "$lab" --pr "$pr" --pr-at "$opened" --files "$work/prfiles" --out "$work/verdicts.json" || { echo "could not record #$pr"; git checkout -q -- shared-run/state; continue; }
   node -e '
     const v = require(process.argv[1]), lab = process.argv[3];
     const lines = v.map((x) => x.ok ? `PASS ${x.file.split("/").pop()}${x.uses.length ? ` (builds on ${x.uses.join(", ")})` : ""}` : `FAIL ${x.file.split("/").pop()}\n\n\`\`\`\n${x.errors.join("\n").slice(0, 3000)}\n\`\`\``);
@@ -51,13 +52,18 @@ while read -r run head; do
     require("fs").writeFileSync(process.argv[2], `**Shared run checker**\n\n${lines.join("\n\n")}\n\n${next.join("\n\n")}`);' "$work/verdicts.json" "$work/comment.md" "$lab"
   git add shared-run/state
   git commit -q -m "Shared run: verdict for #$pr by $lab" || echo "nothing to commit"
-  gh pr comment "$pr" --repo "$repo" --body-file "$work/comment.md"
-  gh pr close "$pr" --repo "$repo"
+  # The record leaves this machine before the pull request is closed: if anything below fails, or this run dies, a
+  # closed pull request is still recorded. A pull request left open is taken up by the next run.
+  git push -q --force origin "$state" || { echo "could not push the verdict for #$pr: left open for the next run"; continue; }
+  gh pr comment "$pr" --repo "$repo" --body-file "$work/comment.md" || { echo "could not comment on #$pr: left open, the next run tells the lab and closes it"; continue; }
+  gh pr close "$pr" --repo "$repo" || echo "could not close #$pr: the next run closes it"
 done
 # Send the verdicts to master: one pull request, merged automatically once CI passes. CI is started by hand because
 # a pull request opened with the workflow's own token starts no workflows (a manual start is the exception).
+# The pull request is looked up now, not at the start: the earlier one may have merged while this run was at work.
 if [ "$(git rev-list --count origin/master..HEAD)" -gt 0 ]; then
   git push -q --force origin "$state"
+  statepr=$(gh pr list --repo "$repo" --state open --head "$state" --json number --jq '.[0].number // empty')
   [ -n "$statepr" ] || statepr=$(gh pr create --repo "$repo" --base master --head "$state" \
     --title "Shared run: verdicts" --body "Verdicts recorded by the shared-run checker (scripts/shared-apply.sh). Merges itself when CI passes." | grep -o '[0-9]*$')
   gh pr merge "$statepr" --repo "$repo" --auto --merge || echo "could not turn on auto-merge for #$statepr"
