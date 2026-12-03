@@ -1,0 +1,63 @@
+{
+ "id": "code-db-haiku-2",
+ "kind": "race",
+ "date": "2026-12-03",
+ "title": "Coding, a small SQL database in Python with a size limit (98 functions, 16 targets): traditional, shared library, OSO α 0.2, 4 Claude Haiku labs, $3 of work each, five runs each (Dec 3)",
+ "ranAt": "2026-12-03T17:42:12.388Z",
+ "design": {
+  "question": "For the same agents, checker and money, does a community prove more targets when value flows back (OSO) than when results are only shared, or kept private until a target is proved?",
+  "compare": "Traditional, Shared library, OSO, α 0.2",
+  "fixed": "the same 4 agents (the single agent: the first, with all the money), $12.00 in all, Lean checks every proof",
+  "measure": "targets proved by the end of a run, of 16; money to reach 2 targets is shown beside it",
+  "better": "higher",
+  "runs": "5 runs per setup, not paired"
+ },
+ "answer": "Cut short, the planned measure was not obtained. 53 minutes in, all 15 runs hit the Claude subscription's 5-hour usage limit; every later turn was an error and the runs ended at round 300 with none finished (86 to 156 real turns each, $1.18 to $1.95 of the $12 a run). Looked at afterwards, targets solved at the same $1.20 of work a run: traditional 7.8, shared library 7.4, OSO α 0.2 8.0 of 16; shared minus traditional −0.4 (95% range −4.1 to +3.3), OSO minus shared +0.6 (−3.0 to +4.2). No difference shown this early in the project, and no lab mentioned bounties or flow-back. The runs can be carried on to the planned measure with --continue.",
+ "table": [
+  {
+   "society": "Traditional",
+   "OSO parameters": "public when a target is proved · α 1 · m 0 · m_bit 0 · f 0",
+   "targets proved": "8.20 ± 1.30 of 16",
+   "money to 2 targets": "$0.39 (5 of 5 got there)",
+   "spent": "$1.31",
+   "lemmas proved": "91.60",
+   "built on another lab": "9.60",
+   "lemmas proved twice": "0.00",
+   "targets proved twice": "2.00",
+   "turns lost to errors": "1084.00"
+  },
+  {
+   "society": "Shared library",
+   "OSO parameters": "public at once · α 1 · m 0 · m_bit 0 · f 0",
+   "targets proved": "9.20 ± 4.15 of 16",
+   "money to 2 targets": "$0.34 (5 of 5 got there)",
+   "spent": "$1.72",
+   "lemmas proved": "78.00",
+   "built on another lab": "50.20",
+   "lemmas proved twice": "0.00",
+   "targets proved twice": "8.20",
+   "turns lost to errors": "1084.00"
+  },
+  {
+   "society": "OSO, α 0.2",
+   "OSO parameters": "public at once · α 0.2 · m 0 · m_bit 0 · f 0",
+   "targets proved": "10.40 ± 2.97 of 16",
+   "money to 2 targets": "$0.40 (5 of 5 got there)",
+   "spent": "$1.79",
+   "lemmas proved": "87.40",
+   "built on another lab": "61.40",
+   "lemmas proved twice": "0.00",
+   "targets proved twice": "9.20",
+   "turns lost to errors": "1071.40"
+  }
+ ],
+ "caveats": [
+  "Labs could not stop early: each worked until its money or the rounds ran out, so setups are compared at the same money spent.",
+  "Rewards differ from the current simulation model: the knowledge reward is off (the simulation pays 1 per new bit since v5): Lean has no agreed measure of a result's new knowledge yet, see docs/design.md; value flowing back is split by the lines each parent saves (its own proof's length in symbols), a stand-in for the work it saves (1/p) in the simulation.",
+  "Table values are mean ± standard deviation over runs. Above: means with 95% ranges (Student t), and differences between setups with their 95% ranges; runs are not paired."
+ ],
+ "cost": "$24.09 as charged",
+ "page": "results/community/code-db-haiku-2/summary.md",
+ "chart": "results/community/code-db-haiku-2/figures/progress.svg",
+ "numbers": "OSO, α 0.2 proved 10.40 (95% range 6.71 to 14.09) targets of 16 a run; Shared library 9.20 (95% range 4.04 to 14.36). Difference: 1.20 (95% range -5.14 to 7.54)."
+}

@@ -7,7 +7,6 @@ Last updated: 2026-12-03. Every result here has its own page under `results/` (t
 Checked after every run; last checked 2026-12-03, after the first coding run (4w), the Claude Haiku runs on QR with milestones (4x) the lang coding run (4y), the first db coding run (4z) and QR with money following earnings (4aa); before that 2026-11-29, after E1 (4k), the Fermat runs (4l, 4m), the QR test run (4n), the replay test of the prompt fix (4o), the first QR comparison (4p), labs choose on QR (4q) and the stopped fair QR run qr-4 (4v).
 
 - **QR turn-budget check:** scripted labs completed 64 turns across four setups with no funding cutoffs. All four ledgers balanced. A separate scripted test forced a search and two repairs over the round allowance. The paid check is pending.
-- **Database repeat (4ab):** all 15 runs hit the Claude Code usage limit before solving all 16 targets. The planned comparison of work to finish is unresolved.
 - **Lemmas help weak models.** DeepSeek proves 4 of 16 targets alone, 12 of 16 with the lemmas they need.
 - **Sharing lets labs build on each other** (Spend all: 2.2 results a run in the shared library, 0.4 under traditional), but it has not raised targets proved. A plain shared library gets this too, so it is not unique to OSO. **Repeated work is not a general result:** traditional labs proved the same lemma about 20 times a run in the small cheap race (5 runs), but only 0.4 times in Spend all (20 runs per setup; shared library 0.2).
 - **Flow-back (OSO's own rule): no clear gain in targets proved yet.** Against the shared library, OSO α 0.2 proved about the same: +0.4 (Spend all), +0.5 (Fair-prompt check), +0.0 (May quit), all with ranges that include zero.
@@ -41,6 +40,7 @@ Checked after every run; last checked 2026-12-03, after the first coding run (4w
 - **Coding with a size limit, lang set (section 4y): not a comparison.** A rule (`else if`) was missing from the posted text, so T3 could not be passed and T4 to T6 depend on it; every setup stopped at 2 of 6. Two more rules (the step limit, the optimiser's rules) were missing for T5 and T6. On the corrected text one Haiku lab solves all 6 alone for $0.53, so lang is too easy; the db set (16 targets, one lab solves 2 for $1) is the one to compare on. The text is corrected, and coding sets are now checked by an agent that sees only the posted text.
 - **Coding, db set, first look (section 4z, one run each):** every setup solved all 16 targets. Work to get there: traditional $2.58, shared library $1.86, OSO α 0.2 $1.84. A lead that sharing at once saves work in coding; OSO equals the shared library, and no lab mentioned flow-back. Five runs each follow.
 - **QR with 13 milestones, money follows earnings, 5 runs each (section 4aa): not a clean test of flow-back.** A round's money was less than one reply for a lab with no recent earnings, so 54 to 60% of turns were one try with no second try. Targets proved of 14: shared library (f 0.5) 3.8, OSO α 0.2 (f 0.5) 3.0 in every run; OSO minus shared −0.8 (95% range −2.4 to +0.8). A lead: under the shared library one lab kept the earnings, got about $2.45 of the $4 and proved every later target; under OSO flow-back spread the money and no lab could afford to retry. Next: a round's money must pay for a whole turn.
+- **Coding, db set, five runs each (section 4ab): cut short by the subscription's usage limit**, so the planned measure (work to solve all 16) was not obtained. At the same $1.20 of work a run: traditional 7.8, shared library 7.4, OSO α 0.2 8.0 targets of 16; no difference shown this early. The runs can be carried on.
 
 ## Correction: the model's price changed between runs (found 2026-11-13)
 
@@ -624,19 +624,17 @@ Why: on QR, shared and OSO labs read the whole library every turn (about 800 lem
 - **Reading:** nothing about flow-back as such. A lead about funding: when money follows earnings and is released a little each round, one lab holding most of it got further than four labs sharing it, because only that lab could afford to retry.
 - **What changes next:** a round's equal share must pay for a whole turn with its retries (fewer, larger rounds, or let a turn that has started finish), with the share of turns cut short as a rule in the check run. Then repeat, 5 runs per setup.
 
-## 4ab. Coding, database repeat interrupted by the Claude Code limit (2026-12-03)
+## 4ab. Coding, db set, five runs each: cut short by the usage limit (2026-12-03)
 
-- **Design:** four Haiku labs per run, five runs per setup. Each run had a $12 work budget and up to 300 rounds. The measure fixed in advance was work to solve all 16 targets, with $12 assigned to runs that did not finish.
-- **Interruption:** every run hit Claude Code's five-hour usage limit. The harness kept trying through round 300. It logged 16,197 errors from the limit and spent $24.09 across all runs. All 15 spending ledgers passed their audits.
-- **Planned measure:** 0 of 15 runs finished. Assigning $12 per run produces a tie by the scoring rule. The provider stopped the work before any run reached its $12 work budget, so this does not estimate the work needed to finish.
+[Summary](../results/community/code-db-haiku-2/summary.md). **The planned measure was not obtained.**
 
-| Setup | Targets at interruption, by run | Mean (95% range) | Mean work spent |
-| --- | --- | --- | --- |
-| Traditional | 7, 7, 9, 8, 10 | 8.2 (6.6 to 9.8) | $1.31 |
-| Shared library | 12, 7, 13, 3, 11 | 9.2 (4.0 to 14.4) | $1.72 |
-| OSO α 0.2 | 10, 10, 12, 6, 14 | 10.4 (6.7 to 14.1) | $1.79 |
-
-- **Reading:** the target counts describe where interrupted runs stopped. Labs did different amounts of work before the limit hit. The repeat leaves the first database run's lead about early sharing unresolved.
+- **Setup:** as 4z, five runs per setup, all 15 at once. Measure fixed before the runs: the work a setup has spent when its 16th target is solved.
+- **What happened:** 53 minutes in, every run hit the Claude subscription's 5-hour usage limit. Each later turn was an error that cost nothing but used up a round, so the runs ended at round 300 with none finished. Real turns per run: 86 to 156. Work per run: $1.18 to $1.95 of $12. The first look (4z) had used part of the same 5-hour window.
+- **Looked at afterwards, at the same $1.20 of work a run:** targets solved of 16: traditional 7.8 (7, 7, 8, 8, 9), shared library 7.4 (10, 6, 9, 3, 9), OSO α 0.2 8.0 (9, 8, 9, 6, 8). Shared minus traditional −0.4 (95% range −4.1 to +3.3); OSO minus shared +0.6 (−3.0 to +4.2). One traditional run had spent only $1.18 and is counted where it stopped.
+- **Reading:** no difference shown in the first third or so of the project. The first look's lead (sharing finishes for about 28% less work) is about the whole project and is neither confirmed nor contradicted. Shared runs varied most (3 to 10).
+- **Flow-back:** no lab mentioned bounties, flow-back, credit or earning.
+- **Harness change:** a usage-limit error now ends a run cleanly (as running out of credit does) instead of using up its rounds, and the run can be carried on with `--continue`.
+- **Next:** carry these 15 runs on to the planned measure, a few at a time so they stay under the limit. About a third of a 5-hour window of the subscription is needed, so it waits for the user's word.
 
 ## 5. Is the test setup sound? (harness checks)
 

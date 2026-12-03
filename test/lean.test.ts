@@ -624,3 +624,12 @@ test('round funding lets a started turn search and repair, then charges it befor
     }
   }
 });
+
+test('a usage limit or an empty account ends the run; other errors do not', async () => {
+  const { stopsRun } = await import('../src/lean/community.ts');
+  assert.match(stopsRun("Claude Code: You've hit your 5-hour limit · resets 1:30pm (America/Los_Angeles)")!, /^usage limit \(You've hit your 5-hour limit.*--continue/);
+  assert.match(stopsRun("Claude Code: You've hit your weekly limit")!, /usage limit/);
+  assert.equal(stopsRun('OpenRouter 402: Insufficient credits'), 'out of credit');
+  assert.equal(stopsRun('OpenRouter 500: upstream error'), null);
+  assert.equal(stopsRun('the reply was cut off at the length limit'), null);
+});
