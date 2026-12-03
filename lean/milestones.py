@@ -1,5 +1,5 @@
 """Writes the QR set's map (reference-dag-qr.md) with some of its steps posted as targets on the way to the law:
-reference-dag-qrm.md (eight, M1 to M8) and reference-dag-qrm2.md (ten, M1 to M10), numbered by depth.
+reference-dag-qrm.md (eight, M1 to M8), reference-dag-qrm2.md (ten, M1 to M10) and reference-dag-qrm3.md (thirteen), numbered by depth.
 `python3 milestones.py`, after `python3 levels.py qr`. Both files are git-ignored like the QR map.
 
 Why: in qr-4 (2026-11-28/29) no lab proved the one target, a lemma earned nothing by itself, so no money ever
@@ -24,11 +24,19 @@ qrm2, how the ten were picked, by what they are in the proof, not by which setup
   lemma (gauss_lemma) and Euler's criterion (euler_criterion).
 Depths 6 to 15, then the law at 17. A run is not expected to prove them all: the nearer ones should fall within a
 small budget, the far ones mark how far a setup gets.
+
+qrm3 (2026-12-02), thirteen, from test-qrm2-haiku-3 (5 runs each, section 4x): every run's score turned on M3 (Euclid's
+lemma): runs that proved it reached 6 to 7 of 11, the rest stayed at 2 to 3. It needs dvd_add_right and
+prime_dvd_of_lt, which labs found late or never; and no run reached Gauss's lemma or Euler's criterion. So qrm3 keeps
+qrm2's first eight, posts the steps before the cliffs (dvd_add_right, prime_dvd_of_lt before Euclid; sq_eq_one,
+inv_unique, prod_pairs on the way to Wilson), and drops the two no lab came near. Aim: scores spread out, with no
+setup at the ceiling in every run.
 """
 import pathlib, re
 SETS = {
     'qrm': ['modEq_of_add', 'half_lt', 'modEq_add_left_cancel', 'modEq_zero_iff_dvd', 'dvd_of_modEq_add', 'modEq_mul', 'modEq_cancel_left', 'modEq_pow'],
     'qrm2': ['modEq_zero_iff_dvd', 'modEq_mul', 'prime_dvd_mul', 'modEq_cancel_left', 'add_one_pow', 'prime_dvd_choose', 'fermat', 'wilson', 'gauss_lemma', 'euler_criterion'],
+    'qrm3': ['dvd_add_right', 'modEq_zero_iff_dvd', 'prime_dvd_of_lt', 'add_one_pow', 'prime_dvd_mul', 'modEq_mul', 'modEq_cancel_left', 'prime_dvd_choose', 'sq_eq_one', 'inv_unique', 'prod_pairs', 'fermat', 'wilson'],
 }
 here = pathlib.Path(__file__).parent
 src = (here / 'reference-dag-qr.md').read_text().splitlines()
