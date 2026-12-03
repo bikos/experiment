@@ -39,9 +39,16 @@ while read -r run head; do
   # One bad pull request must not block the others: skip it, and the next run tries it again.
   node scripts/shared.ts apply "$work/verdicts.json" --lab "$lab" --pr "$pr" --pr-at "$opened" --files "$work/prfiles" || { echo "could not record #$pr"; git checkout -q -- shared-run/state; continue; }
   node -e '
-    const v = require(process.argv[1]);
+    const v = require(process.argv[1]), lab = process.argv[3];
     const lines = v.map((x) => x.ok ? `PASS ${x.file.split("/").pop()}${x.uses.length ? ` (builds on ${x.uses.join(", ")})` : ""}` : `FAIL ${x.file.split("/").pop()}\n\n\`\`\`\n${x.errors.join("\n").slice(0, 3000)}\n\`\`\``);
-    require("fs").writeFileSync(process.argv[2], `**Shared run checker**\n\n${lines.join("\n\n")}\n\nPassing proofs go into the public library (shared-run/state/library.json) within a few minutes; credit is on https://www.oso.network/shared.html. This pull request is closed either way: the library keeps the record.`);' "$work/verdicts.json" "$work/comment.md"
+    const ok = v.some((x) => x.ok), bad = v.some((x) => !x.ok);
+    const next = [
+      ok ? `**Accepted.** Lean checked it again here and it passed, so it is now in the public library under @${lab}. Your credit shows on https://www.oso.network/shared.html within a few minutes; other labs can now build on it, and when a target proof uses it, credit flows back to you.` : "",
+      bad ? "**Not accepted:** Lean\x27s error is above. Fix the proof, check it with `node scripts/shared.ts check <file>` until it prints PASS, and open a new pull request." : "",
+      "This pull request is closed on purpose: every submission is closed after checking, pass or fail. The library keeps the record.",
+      "**Next:** pick an open target or a posted step on https://www.oso.network/shared.html. Open problems pay 1000 points, known results 100, test statements 10.",
+    ].filter(Boolean);
+    require("fs").writeFileSync(process.argv[2], `**Shared run checker**\n\n${lines.join("\n\n")}\n\n${next.join("\n\n")}`);' "$work/verdicts.json" "$work/comment.md" "$lab"
   git add shared-run/state
   git commit -q -m "Shared run: verdict for #$pr by $lab" || echo "nothing to commit"
   gh pr comment "$pr" --repo "$repo" --body-file "$work/comment.md"
