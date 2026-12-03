@@ -126,7 +126,7 @@ export function codeDomain(set = 'tiny', maxSize?: number): Domain<CodeTask> {
     fence: 'python',
     comment: '#',
     definitions: meta.definitions.join('\n'),
-    rules: () => `Code rules: plain Python 3. Not allowed: imports, classes, file or network access, eval or exec, global state, and names that start with an underscore on an object. Call library functions by the names shown; you see what each one promises, not its body. A function must finish within a few seconds.${limit ? ` Every function's body may have at most ${limit} code tokens (names, numbers and symbols; the docstring and comments do not count), about ${Math.round(limit / 8)} short lines: a bigger task must be built from helper functions.` : ''}`,
+    rules: () => `Code rules: plain Python 3. Not allowed: imports, classes, file or network access, eval or exec, global state, names that start with an underscore on an object, and these built-in names: type, object, super, getattr, setattr, delattr, vars, globals, locals, compile, open, input (use isinstance to tell kinds of values apart). Call library functions by the names shown; you see what each one promises, not its body. A function must finish within a few seconds.${limit ? ` Every function's body may have at most ${limit} code tokens (names, numbers and symbols; the docstring and comments do not count), about ${Math.round(limit / 8)} short lines: a bigger task must be built from helper functions.` : ''}`,
     replyFormat: (o) => `Each turn, take exactly one action, and reply with exactly one \`\`\`python code block holding exactly one function. A reply looks like this:
 ACTION: target <ID>
 \`\`\`python
