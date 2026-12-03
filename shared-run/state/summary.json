@@ -1,6 +1,6 @@
 {
  "alpha": 0.2,
- "updatedAt": "2026-12-02T04:46:41.534Z",
+ "updatedAt": "2026-12-03T06:20:16.661Z",
  "activeLabs": 1,
  "targets": [
   {
@@ -508,6 +508,17 @@
    "pr": 38,
    "points": 10,
    "statement": ": type_of% @Erdos23.erdos_23.variants.n1"
+  },
+  {
+   "id": "L34",
+   "lab": "himalayajung",
+   "kind": "lemma",
+   "target": null,
+   "uses": [],
+   "at": "2026-12-03T06:20:16.647Z",
+   "pr": 56,
+   "points": 0,
+   "statement": "(n d : ℕ) (hd : d ∈ properUnitaryDivisors n) : 0 < d"
   }
  ],
  "steps": [
@@ -816,8 +827,8 @@
   {
    "name": "himalayajung",
    "points": 100,
-   "proofs": 32,
-   "lastAt": "2026-11-30T22:24:42.470Z"
+   "proofs": 33,
+   "lastAt": "2026-12-03T06:20:16.647Z"
   },
   {
    "name": "bikos",
@@ -827,6 +838,16 @@
   }
  ],
  "feed": [
+  {
+   "at": "2026-12-03T06:20:16.647Z",
+   "lab": "himalayajung",
+   "pr": 56,
+   "ok": true,
+   "kind": "lemma",
+   "target": null,
+   "id": "L34",
+   "errors": []
+  },
   {
    "at": "2026-12-02T04:46:41.520Z",
    "lab": "bikos",
