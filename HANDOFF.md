@@ -1,5 +1,36 @@
 # Handoff notes
 
+## 2026-12-03 02:30 · Shared-run robot proven under load; db coding set; lang set had three missing rules (code-lang-haiku-1 not a comparison)
+Session: 5395b3b5-9fb6-444c-a460-9b596e26a18e · worktree ../experiment-stress · last commit: merge of #67
+
+**Done**
+- Shared-run robot: stress test `test/shared-apply.test.ts` (real `scripts/shared-apply.sh`, stand-in `gh` in `test/fake-gh.mjs`, 9 cases). Faults fixed (#55, #58): verdicts lost when the robot's pull request merged mid-run or a GitHub call failed; a lab told "Accepted" when another lab's same lemma got in first; a file that could not be fetched recorded as a failed proof. Each verdict is now pushed before its pull request is closed; `shared.ts apply` records a pull request once (`--out`).
+- Proven on GitHub: #56 → robot pull request #57 stuck (a manually started CI run does not count for required checks; the pull-request run waits for approval). The robot now approves that run itself; #59 → #60 merged hands-free. Library has L34, L35.
+- Live stream: lock names its owner and is taken over when the owner is gone; live checkout and lock are the main folder's, so other worktrees can stream (tried by hand only).
+- db coding set (#62): small SQL database, 98 functions, 16 targets, 200-token limit. Checked: SQLite agrees on 1,991 random queries; round trips; stand-in labs 16 of 16; an agent given only the posted text passes all 2,944 hidden tests.
+- lang set (#63): `else if`, the 10,000-step limit and the optimiser's rules were only in hidden helpers' docstrings. code-lang-haiku-1 stopped at 2 of 6 in every setup for that reason: written up as 4y, not a comparison. Text corrected; blind agent passes 1,070 of 1,070.
+- `scripts/code-blind-check.ts` (#64): `spec <set> <folder>` then `score <set> <solution.py>`. Run it on every new coding set.
+- Coding rules now name the built-ins the sandbox refuses (#65).
+- Calibrations, one Haiku lab, $1: db 2 of 16 (#66); corrected lang 6 of 6 for $0.53 (#67): lang is too easy, db is the set to compare on.
+- Findings page and results header caught up (#61). Memory: keep-working-overnight-review-at-milestones.
+
+**Decisions**
+- "Stress tested to coordinate" was read as: the setup that lets several labs and sessions work at once must hold under load (my reading).
+- No coding comparison was started: lang is too easy, db needs more than $1 a lab, labs still ignore the bounty rule (0 mentions in code-lang-haiku-1), and the subscription was in use by qrm3-follow-1.
+
+**Open threads**
+1. db comparison: choose the budget per lab (one lab got 2 of 16 for $1; 30 of 31 failed turns were over the size limit) or loosen `maxSize`; then 5 runs per setup, measure fixed in advance. Needs the user's word on budget and on running before #43 is settled.
+2. #43 for coding: no lab mentioned bounties in any coding run.
+3. Site rebuild (`npm run site`) not done for 4y, the two calibrations and the README changes.
+4. Lock takeover and streaming from another worktree have no automated test.
+5. Worktrees to remove when their runs are no longer needed: ../experiment-stress (holds lean/runs of test-db-haiku-cal and test-lang-haiku-cal3), ../experiment-docs.
+
+**Watch out**
+- Main folder: untracked `results/community/code-lang-haiku-1/` and a modified `results/README.md` from the run. Master now tracks that folder (card and summary corrected), so `git pull` there refuses until the untracked copy is moved aside; then `git checkout results/README.md`.
+- The other session's handoff entry (2026-12-02 22:08) is a local commit in the main folder; this entry was added by pull request, so expect a small conflict at the top of this file.
+- Coding runs before 2026-12-03 used the old lang text and the shorter rules sentence.
+- Never `rm` (denied): move files to the scratchpad.
+
 ## 2026-12-02 21:42 · Repo set up for collaboration (master by PR only); coding lang set with size limit; first coding comparison running
 Session: 6c772604-22a1-436b-8272-515faa10dfb2 · branch master · last commit 86769bc5
 
