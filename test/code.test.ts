@@ -159,3 +159,11 @@ test('stand-in labs rename a library function that is handed on by name, not onl
   // Words inside text stay as they are.
   assert.match(db.referenceWork(execute, new Map([['kind', 'sort']])), /"not a statement to execute: " \+ sort\)/);
 });
+
+test('the code rules name every built-in the sandbox refuses, so a lab does not lose a turn finding out', () => {
+  const banned = /BANNED_NAMES = \{([\s\S]*?)\}/.exec(readFileSync('code/runner.py', 'utf8'))![1].match(/'(\w+)'/g)!.map((n) => n.slice(1, -1));
+  const rules = d.rules(1);
+  // Left out on purpose: names no lab would reach for in a pure function.
+  const unlikely = ['__import__', 'breakpoint', 'exit', 'quit', 'help', 'memoryview'];
+  for (const name of banned) if (!unlikely.includes(name)) assert.match(rules, new RegExp(`\\b${name}\\b`), `${name} is refused by the sandbox but not named in the rules`);
+});
