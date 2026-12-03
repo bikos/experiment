@@ -20,6 +20,8 @@
 //     --knowledge off|flat-mint|proof-size (off): what a new result earns for itself; off: nothing, only bounties
 //     --societies choose-1,choose-0.8,choose-0.2: labs choose what to publish, with the knowledge reward by proof size
 //     --societies choose-off-1,choose-off-0.8,choose-off-0.2: the same with the knowledge reward off (these setups set it; --knowledge does not change a choose setup)
+//     --agents A,B,...            one model per lab: an OpenRouter id, code:haiku (Claude Code login), codex:gpt-6.2-sol (Codex login), local:<ollama model>
+//     --codex-price IN,CACHED,OUT list prices, dollars per million tokens, for a codex: model without one in src/lean/agent.ts
 //     --follow F                  money follows earnings: released round by round, a share F of it by recent earnings (0: equal); unset: a fixed budget per lab
 //     --pricing reference|charged (reference): budgets count tokens at the model's fixed reference price (src/lean/prices.ts), or what the provider charged
 //     --providers TAG,...         OpenRouter companies allowed to serve the calls (e.g. deepinfra/fp8); default: any within the price cap
@@ -112,12 +114,14 @@ if (cmd === 'calibrate') {
 
 if (cmd === 'community') {
   const { runCommunity, referenceAgent, listPrices, writeCommunityComparison } = await import('./community.ts');
-  const { openRouterChat, localChat, localPrice, LOCAL_PREFIX, codeChat, codePrice, CODE_PREFIX, codexChat, codexPrice, CODEX_MODEL } = await import('./agent.ts');
+  const { openRouterChat, localChat, localPrice, LOCAL_PREFIX, codeChat, codePrice, CODE_PREFIX, codexChat, codexPrice, CODEX_PREFIX, CODEX_PRICES } = await import('./agent.ts');
   const stub = flag('stub');
   // A race designed in the app comes as a config file; flags set the rest.
   const cfg = flag('config') ? JSON.parse((await import('node:fs')).readFileSync(value('config', ''), 'utf8')) as Record<string, unknown> : {};
   const pick = (name: string, fallback: string) => (cfg[name] !== undefined ? String(Array.isArray(cfg[name]) ? (cfg[name] as unknown[]).join(',') : cfg[name]) : value(name, fallback));
   const agents = pick('agents', 'deepseek/deepseek-v4.1-flash,google/gemini-3.8-flash,openai/gpt-5.6-terra,deepseek/deepseek-v4.1-flash').split(',');
+  // --codex-price: list prices for Codex models the table does not have (dollars per million tokens: input, cached input, output).
+  const codexGiven = pick('codex-price', '') ? pick('codex-price', '').split(',').map(Number) as [number, number, number] : undefined;
   const base = {
     agents, budget: Number(pick('budget', '0.5')), rounds: Number(pick('rounds', '30')), repairs: Number(pick('repairs', '2')),
     alpha: 0.8, mint: 1, knowledge: pick('knowledge', 'off') as 'off' | 'flat-mint' | 'proof-size', split: 'lines-saved' as const, pricing: pick('pricing', 'reference') as 'reference' | 'charged', ...(pick('providers', '') ? { providers: pick('providers', '').split(',') } : {}), ...(pick('follow', '') !== '' ? { follow: Number(pick('follow', '')) } : {}), effort: pick('effort', 'medium') as 'low' | 'medium' | 'high', allowGrind: stub,
@@ -148,7 +152,7 @@ if (cmd === 'community') {
   const societies = pick('societies', '').split(',').filter(Boolean);
   if (societies.length) rules.splice(0, rules.length, ...(societies as never[]));
   // Stop a bad run before it spends: an unknown flag (a typo runs with the default), or a setting out of range.
-  const KNOWN = ['stuck-note', 'max-size', 'domain', 'problems', 'config', 'agents', 'budget', 'rounds', 'repairs', 'knowledge', 'pricing', 'providers', 'follow', 'effort', 'conjectures', 'conjectureBounty', 'may-stop', 'counted', 'only', 'rules', 'societies', 'dry-run', 'stub', 'run', 'repeats', 'from-rep', 'k', 'parallel', 'max-tokens', 'think', 'design', 'small-steps', 'show-failures', 'continue', 'free-search-tokens', 'library-search', 'related', 'retry-duplicates', 'free-coordination'];
+  const KNOWN = ['codex-price', 'stuck-note', 'max-size', 'domain', 'problems', 'config', 'agents', 'budget', 'rounds', 'repairs', 'knowledge', 'pricing', 'providers', 'follow', 'effort', 'conjectures', 'conjectureBounty', 'may-stop', 'counted', 'only', 'rules', 'societies', 'dry-run', 'stub', 'run', 'repeats', 'from-rep', 'k', 'parallel', 'max-tokens', 'think', 'design', 'small-steps', 'show-failures', 'continue', 'free-search-tokens', 'library-search', 'related', 'retry-duplicates', 'free-coordination'];
   const unknown = args.filter((a) => a.startsWith('--') && !KNOWN.includes(a.slice(2)));
   const { checkOptions } = await import('./community.ts');
   const { societyOptions } = await import('./societies.ts');
@@ -168,7 +172,7 @@ if (cmd === 'community') {
     ...(() => { try { return [...new Set(rules.flatMap((r) => checkOptions(societies.length ? societyOptions(r, { ...base, rules: 'oso' }) : { ...base, rules: r })))]; } catch (e) { return [(e as Error).message]; } })(),
   ];
   for (const model of agents) {
-    if (model.startsWith('codex:') && model !== CODEX_MODEL) bad.push(`Unsupported Codex lab ${model}. Use ${CODEX_MODEL}.`);
+    if (model.startsWith('codex:') && !(model.slice(6) in CODEX_PRICES) && !(codexGiven?.length === 3 && codexGiven.every((x) => Number.isFinite(x) && x >= 0))) bad.push(`No list price for ${model}: add --codex-price input,cached,output (dollars per million tokens). Listed: ${Object.keys(CODEX_PRICES).join(', ')}`);
   }
   if (bad.length) { console.error(`Not started:\n- ${bad.join('\n- ')}`); process.exit(1); }
   console.log(`${rules.length} communities × ${agents.length} labs × $${base.budget} = $${(rules.length * agents.length * base.budget).toFixed(2)} at most; up to ${base.rounds} rounds.`);
@@ -177,11 +181,12 @@ if (cmd === 'community') {
   const isLocal = (m: string) => m.startsWith(LOCAL_PREFIX);
   // Labs on Claude through Claude Code on this machine (`code:haiku`): no key; money is the list cost it reports.
   const isCode = (m: string) => m.startsWith(CODE_PREFIX);
-  const isCodex = (m: string) => m === CODEX_MODEL;
+  const isCodex = (m: string) => m.startsWith(CODEX_PREFIX);
   const remote = [...new Set(agents.filter((m) => !isLocal(m) && !isCode(m) && !isCodex(m)))];
   if (!stub && agents.some(isCodex)) {
     try {
-      await codexChat('low')('Reply with exactly OK.', [{ role: 'user', content: 'Reply now.' }]);
+      // One call per Codex model before anything is spent: a login that does not offer a model refuses it here.
+      for (const m of new Set(agents.filter(isCodex))) await codexChat(m, 'low')('Reply with exactly OK.', [{ role: 'user', content: 'Reply now.' }]);
     } catch (e) {
       console.error(`Not started: ${(e as Error).message}`);
       process.exit(1);
@@ -191,7 +196,7 @@ if (cmd === 'community') {
   const prices = stub ? null : remote.length ? await listPrices(remote) : {};
   // Budgets count what OpenRouter charged; list prices understate it (about 5x in October 2026), so they are only a fallback.
   // With --pricing reference (the default), at the model's fixed reference price when it has one, so money means the same on any day.
-  const price = (m: string, u: { input: number; output: number; cacheRead: number; cacheWrite: number; cost?: number }) => (!prices ? 0.01 : isLocal(m) ? localPrice(u) : isCode(m) ? codePrice(u) : isCodex(m) ? codexPrice(u)
+  const price = (m: string, u: { input: number; output: number; cacheRead: number; cacheWrite: number; cost?: number }) => (!prices ? 0.01 : isLocal(m) ? localPrice(u) : isCode(m) ? codePrice(u) : isCodex(m) ? codexPrice(m, u, codexGiven)
     : (base.pricing === 'reference' ? referenceCost(m, u) : null) ?? u.cost ?? (u.input + u.cacheRead) * prices[m].input + u.output * prices[m].output);
   if (!stub && remote.length) {
     // Refuse to start a test the key cannot pay for: running out midway makes the result useless.
@@ -214,7 +219,7 @@ if (cmd === 'community') {
     const m = com.opts.agents[i];
     return stub ? referenceAgent(com, i)
       : isCode(m) ? codeChat({ provider: 'local', model: m.slice(CODE_PREFIX.length), effort: base.effort, maxTokens: 32_000 })
-      : isCodex(m) ? codexChat(com.opts.effortByLab?.[i] ?? base.effort)
+      : isCodex(m) ? codexChat(m, com.opts.effortByLab?.[i] ?? base.effort)
       : isLocal(m) ? localChat({ provider: 'local', model: m.slice(LOCAL_PREFIX.length), effort: base.effort, maxTokens: Number(pick('max-tokens', '8000')) })
       : openRouterChat({ provider: 'openrouter', model: m, effort: com.opts.effortByLab?.[i] ?? base.effort, maxTokens: 32_000, providers: base.providers, ...(pick('think', '') ? { thinkTokens: Number(pick('think', '')) } : {}) });
   };

@@ -633,3 +633,13 @@ test('a usage limit or an empty account ends the run; other errors do not', asyn
   assert.equal(stopsRun('OpenRouter 500: upstream error'), null);
   assert.equal(stopsRun('the reply was cut off at the length limit'), null);
 });
+
+test('Codex labs: list price per model, cached tokens at the cached rate, and a price given for an unlisted model', async () => {
+  const { codexPrice, CODEX_PRICES } = await import('../src/lean/agent.ts');
+  const u = { input: 1_000_000, output: 100_000, cacheRead: 2_000_000, cacheWrite: 0 };
+  assert.ok(Math.abs(codexPrice('codex:gpt-6.2-sol', u) - (2 + 0.2 + 1)) < 1e-9);
+  assert.ok(Math.abs(codexPrice('codex:gpt-6-luna', u) - (0.1 + 0.02 + 0.05)) < 1e-9);
+  assert.throws(() => codexPrice('codex:some-new-model', u), /--codex-price/);
+  assert.ok(Math.abs(codexPrice('codex:some-new-model', u, [1, 0.5, 4]) - (1 + 1 + 0.4)) < 1e-9);
+  for (const p of Object.values(CODEX_PRICES)) assert.ok(p.length === 3 && p[1] < p[0] && p[0] < p[2]);
+});
