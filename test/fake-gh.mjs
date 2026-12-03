@@ -43,6 +43,11 @@ if (a[0] === 'fake-merge-state') {
   const open = s.prs.filter((p) => p.state === 'OPEN');
   if (flag('--head')) { const p = open.find((x) => x.head === flag('--head')); if (p) console.log(p.number); }
   else { const sha = /headRefOid=="([^"]+)"/.exec(flag('--jq'))?.[1]; for (const p of open) if (p.sha === sha) console.log(p.number); }
+} else if (a[0] === 'run' && a[1] === 'list' && flag('--branch')) {
+  // The CI run that waits for approval on the robot's pull request.
+  if (s.prs.some((p) => p.head === flag('--branch') && p.state === 'OPEN')) console.log(555);
+} else if (a[0] === 'api' && /\/actions\/runs\/\d+\/approve$/.test(a.at(-1))) {
+  s.ciStarts++;
 } else if (a[0] === 'run' && a[1] === 'list') {
   for (const r of [...s.runs].sort((x, y) => x.createdAt.localeCompare(y.createdAt))) console.log(`${r.id} ${r.sha}`);
 } else if (a[0] === 'run' && a[1] === 'download') {
@@ -70,7 +75,5 @@ if (a[0] === 'fake-merge-state') {
 } else if (a[0] === 'pr' && a[1] === 'merge') {
   if (pr(a[2]).state !== 'OPEN') fail(`pull request #${a[2]} is not open`);
   pr(a[2]).auto = true;
-} else if (a[0] === 'workflow' && a[1] === 'run') {
-  s.ciStarts++;
 } else fail(`call not known to the stand-in: ${a.join(' ')}`);
 save();

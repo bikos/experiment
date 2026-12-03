@@ -58,8 +58,9 @@ while read -r run head; do
   gh pr comment "$pr" --repo "$repo" --body-file "$work/comment.md" || { echo "could not comment on #$pr: left open, the next run tells the lab and closes it"; continue; }
   gh pr close "$pr" --repo "$repo" || echo "could not close #$pr: the next run closes it"
 done
-# Send the verdicts to master: one pull request, merged automatically once CI passes. CI is started by hand because
-# a pull request opened with the workflow's own token starts no workflows (a manual start is the exception).
+# Send the verdicts to master: one pull request, merged automatically once CI passes. A pull request opened with the
+# workflow's own token gets a CI run that waits for approval ("action required"), and only that run counts for the
+# required checks; a manually started run does not (found with #57, 2026-12-02). So the waiting run is approved here.
 # The pull request is looked up now, not at the start: the earlier one may have merged while this run was at work.
 if [ "$(git rev-list --count origin/master..HEAD)" -gt 0 ]; then
   git push -q --force origin "$state"
@@ -67,5 +68,14 @@ if [ "$(git rev-list --count origin/master..HEAD)" -gt 0 ]; then
   [ -n "$statepr" ] || statepr=$(gh pr create --repo "$repo" --base master --head "$state" \
     --title "Shared run: verdicts" --body "Verdicts recorded by the shared-run checker (scripts/shared-apply.sh). Merges itself when CI passes." | grep -o '[0-9]*$')
   gh pr merge "$statepr" --repo "$repo" --auto --merge || echo "could not turn on auto-merge for #$statepr"
-  gh workflow run CI --repo "$repo" --ref "$state"
+  waiting=
+  for try in 1 2 3 4 5 6; do
+    waiting=$(gh run list --repo "$repo" --workflow CI --branch "$state" --event pull_request --status action_required --json databaseId --jq '.[].databaseId')
+    [ -n "$waiting" ] && break
+    sleep 5
+  done
+  [ -n "$waiting" ] || echo "no CI run is waiting on #$statepr: if it does not merge, approve its CI run by hand"
+  for r in $waiting; do
+    gh api -X POST "repos/$repo/actions/runs/$r/approve" >/dev/null && echo "approved CI run $r" || echo "could not approve CI run $r: approve it by hand on #$statepr"
+  done
 fi

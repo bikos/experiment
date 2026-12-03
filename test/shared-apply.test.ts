@@ -90,6 +90,7 @@ test('a burst: 12 pull requests from 4 labs in one run, each recorded once', () 
   const w = world();
   for (let i = 0; i < 12; i++) w.submit(`lab${i % 4}`, i % 5 === 0 ? [lemma(i), lemma(100 + i)] : [lemma(i)]);
   assert.ok(w.apply().ok);
+  assert.equal(w.gh().ciStarts, 1, 'the CI run waiting on the robot\'s pull request is approved');
   assert.equal(w.ci(), 'merged');
   const { lib, prs } = w.sound();
   assert.equal(lib.length, 15);
