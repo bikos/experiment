@@ -250,6 +250,14 @@ export interface Action {
 export interface Payout { round: number; lab: number; result: string; amount: number; why: 'bounty' | 'mint' | 'knowledge' | 'conjecture'; from: string; value: number }
 
 /** List prices from OpenRouter, in dollars per token. */
+/** Why a failed model call ends the run, or null if the run should go on. Out of credit, or the Claude
+ *  subscription's usage limit (code-db-haiku-2: all 15 runs spent rounds 35 to 300 on such turns): no later call
+ *  can succeed until someone acts, and `--continue` carries a stopped run on. */
+export const stopsRun = (message: string): string | null =>
+  /\b402\b|credits/i.test(message) ? 'out of credit'
+  : /hit your .{0,40}limit|usage limit reached|rate limit reached/i.test(message) ? `usage limit (${message.replace(/^Claude Code: /, '').slice(0, 120)}); carry on with --continue after it resets`
+  : null;
+
 export async function listPrices(models: string[]): Promise<Record<string, { input: number; output: number }>> {
   const res = await fetch(`${OPENROUTER_API}/models`);
   const data = (await res.json()) as { data: { id: string; pricing: { prompt: string; completion: string } }[] };
@@ -900,7 +908,7 @@ export async function runCommunity(opts: CommunityOptions, chatFor: (com: Commun
       if (com.active(0)) await com.plan(round, chats[0], (u) => price(opts.agents[0], u), (a) => appendFileSync(file, JSON.stringify(a) + '\n')).catch((e) => {
         const msg = (e as Error).message;
         log(`  round ${round} · planner: error ${msg}`);
-        if (/\b402\b|credits/i.test(msg)) stopped = 'out of credit';
+        stopped = stopsRun(msg) ?? stopped;
       });
       if (stopped) break;
       const last = com.actions.at(-1);
@@ -925,8 +933,9 @@ export async function runCommunity(opts: CommunityOptions, chatFor: (com: Commun
       const a: Action = { round, agent: i, model: opts.agents[i], kind: 'error', ok: false, reason: msg.slice(0, 500), turns: 0, usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }, cost: com.spent[i] - spentBefore[i], ...(com.coord[i] > coordBefore[i] ? { coordCost: com.coord[i] - coordBefore[i] } : {}), spentAfter: com.spent[i], transcript: [], t: Date.now() } as Action;
       com.actions.push(a);
       appendFileSync(file, JSON.stringify(a) + '\n');
-      // Out of credit: every later call fails too, so the run would only look like labs giving up.
-      if (/\b402\b|credits/i.test(msg)) stopped = 'out of credit';
+      // Out of credit, or the Claude subscription's usage limit: every later call fails too, so the run would only
+      // look like labs giving up, and would use up its rounds on turns that never happened.
+      stopped = stopsRun(msg) ?? stopped;
     })));
     com.settle(before);
   }
