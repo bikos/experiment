@@ -630,6 +630,8 @@ test('a usage limit or an empty account ends the run; other errors do not', asyn
   assert.match(stopsRun("Claude Code: You've hit your 5-hour limit · resets 1:30pm (America/Los_Angeles)")!, /^usage limit \(You've hit your 5-hour limit.*--continue/);
   assert.match(stopsRun("Claude Code: You've hit your weekly limit")!, /usage limit/);
   assert.equal(stopsRun('OpenRouter 402: Insufficient credits'), 'out of credit');
+  // The Codex login's limit message mentions credits too: it is a usage limit, with the time it resets.
+  assert.match(stopsRun('Codex CLI: r","message":"You’ve hit your usage limit. Upgrade to Pro (https://chatgpt.com/explore/pro), visit https://chatgpt.com/settings/usage to purchase more credits or try again at 1:33 PM."}')!, /^usage limit \(You’ve hit your usage limit\..*1:33 PM.*--continue/);
   assert.equal(stopsRun('OpenRouter 500: upstream error'), null);
   assert.equal(stopsRun('the reply was cut off at the length limit'), null);
 });
