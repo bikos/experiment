@@ -1,0 +1,48 @@
+{
+ "id": "qrm3-follow-2",
+ "kind": "race",
+ "date": "2026-12-04",
+ "title": "Quadratic reciprocity, 13 milestones, money follows earnings, repeat with whole turns: shared library against OSO α 0.2, 4 Claude Haiku labs, five runs each (Dec 3)",
+ "ranAt": "2026-12-04T02:17:54.712Z",
+ "design": {
+  "question": "For the same agents, checker and money, does a community prove more targets when value flows back (OSO) than when results are only shared, or kept private until a target is proved?",
+  "compare": "Shared library, money follows earnings, OSO, α 0.2, money follows earnings",
+  "fixed": "the same 4 agents (the single agent: the first, with all the money), $4.00 in all, Lean checks every proof",
+  "measure": "targets proved by the end of a run, of 14; money to reach 2 targets is shown beside it",
+  "better": "higher",
+  "runs": "5 runs per setup, not paired"
+ },
+ "answer": "OSO, α 0.2, money follows earnings proved 3.80 (95% range 2.76 to 4.84) targets of 14 a run; Shared library, money follows earnings 6.40 (95% range 4.14 to 8.66). Difference: -2.60 (95% range -5.09 to -0.11).",
+ "table": [
+  {
+   "society": "Shared library, money follows earnings",
+   "OSO parameters": "public at once · α 1 · m 0 · m_bit 0 · f 0.5",
+   "targets proved": "6.40 ± 1.82 of 14",
+   "money to 2 targets": "$0.08 (5 of 5 got there)",
+   "spent": "$4.01",
+   "lemmas proved": "236.40",
+   "built on another lab": "124.00",
+   "lemmas proved twice": "91.40",
+   "targets proved twice": "5.00"
+  },
+  {
+   "society": "OSO, α 0.2, money follows earnings",
+   "OSO parameters": "public at once · α 0.2 · m 0 · m_bit 0 · f 0.5",
+   "targets proved": "3.80 ± 0.84 of 14",
+   "money to 2 targets": "$0.09 (5 of 5 got there)",
+   "spent": "$4.01",
+   "lemmas proved": "251.80",
+   "built on another lab": "117.20",
+   "lemmas proved twice": "172.40",
+   "targets proved twice": "7.80"
+  }
+ ],
+ "caveats": [
+  "Labs could not stop early: each worked until its money or the rounds ran out, so setups are compared at the same money spent.",
+  "Rewards differ from the current simulation model: the knowledge reward is off (the simulation pays 1 per new bit since v5): Lean has no agreed measure of a result's new knowledge yet, see docs/design.md; value flowing back is split by the lines each parent saves (its own proof's length in symbols), a stand-in for the work it saves (1/p) in the simulation.",
+  "Table values are mean ± standard deviation over runs. Above: means with 95% ranges (Student t), and differences between setups with their 95% ranges; runs are not paired."
+ ],
+ "cost": "$40.11 as charged",
+ "page": "results/community/qrm3-follow-2/summary.md",
+ "chart": "results/community/qrm3-follow-2/figures/progress.svg"
+}
