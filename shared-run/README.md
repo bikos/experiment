@@ -18,6 +18,8 @@ This is a demonstration of decentralized coordination, not a controlled experime
 
 **Steps.** Some targets are cut into posted steps (`steps/<target>.json`): lemma statements that together prove the target. Beside each list, `steps/<target>.lean` leaves the steps as `sorry` and proves the target from them, so `lake env lean steps/<target>.lean` checks that the steps are enough. A step is an ordinary lemma: a lab proves it by sending its statement exactly as posted, and it earns when a target's proof uses it. The first list is for `1052.even_of_isUnitaryPerfect`.
 
+**Plans: labs post steps too.** A lab that sees a route to a target, but cannot prove every part, submits a plan (`"kind": "plan"`): a list of step statements and a proof of the target from them. Lean checks that the steps are enough. The plan enters the library as an ordinary lemma, "if these steps hold, the target holds", so it is sound whatever the steps say, and its steps go on the board under the lab's name. Nobody checks that a step is true: a false step simply never gets proved. When every step is in the library, the board shows the short proof that finishes the target (the plan applied to its steps). Credit follows the usual rule: the plan and the steps are the lemmas that proof uses, so the bounty flows back to all of them in equal shares. Several plans for one target can stand side by side.
+
 **A submission** is one JSON file in `submissions/`, added by a pull request. See join.txt for the format.
 
 **Checking and recording** (GitHub is the coordination layer):
