@@ -78,3 +78,16 @@ test('a plan in the library posts its steps; when all are proved it carries the 
   const all = [...half, entry('L7', ': True', []), entry('L8', ': True', ['Erdos23'])];
   assert.equal(finishProof(stepStatus(planLists(all), all)[0], all), ':= OSO.L5 OSO.L6 OSO.L8');
 });
+
+test('a plan for a posted step: the step\'s statement is the conclusion, and its finishing proof is a lemma for the step', async () => {
+  const { planStatement, planLists, finishProof } = await import('../scripts/shared.ts');
+  const steps = [{ id: 'A', plain: 'a', statement: '(n : ℕ) : n ≤ n' }, { id: 'B', plain: 'b', statement: ': True' }];
+  assert.equal(planStatement(steps, { name: 'T' }, { statement: '(m : ℕ) (hm : 0 < m) : m ≠ 0', open: [] }), '(A : ∀ (n : ℕ), n ≤ n) (B : True) (m : ℕ) (hm : 0 < m) : m ≠ 0');
+  assert.equal(planStatement(steps, { name: 'T' }, { statement: ': 1 ≠ 0', open: [] }), '(A : ∀ (n : ℕ), n ≤ n) (B : True) : 1 ≠ 0');
+  const plan: Entry = { ...entry('L5', '(A : ∀ (n : ℕ), n ≤ n) (B : True) (m : ℕ) : m ≠ 0', ['Erdos23']), lab: 'carol', plan: { target: '23.main', step: 'S2', about: 'r', steps } };
+  const lib = [plan, entry('L6', '(n : ℕ) : n ≤ n', ['Erdos23']), entry('L7', ': True', ['Erdos23'])];
+  const [l] = stepStatus(planLists(lib), lib);
+  assert.equal(l.step, 'S2');
+  assert.match(l.checked, /prove step S2 /);
+  assert.equal(finishProof(l, lib), ':= by apply OSO.L5 OSO.L6 OSO.L7 <;> assumption');
+});
