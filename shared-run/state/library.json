@@ -606,5 +606,51 @@
     }
    ]
   }
+ },
+ {
+  "id": "L37",
+  "name": "OSO.L37",
+  "lab": "himalayajung",
+  "pr": 85,
+  "at": "2026-12-04T03:03:29.656Z",
+  "prAt": "2026-12-04T03:01:01Z",
+  "kind": "lemma",
+  "target": null,
+  "statement": "(One : ∑ d ∈ ((1 : ℕ)).divisors.filter (fun d => d.Coprime ((1 : ℕ) / d)), d = 1) (Split : ∀ (p k m : ℕ) (hp : p.Prime) (hk : 0 < k) (h : (p ^ k).Coprime m), ∑ d ∈ (p ^ k * m).divisors.filter (fun d => d.Coprime (p ^ k * m / d)), d = (1 + p ^ k) * ∑ d ∈ m.divisors.filter (fun d => d.Coprime (m / d)), d) (Sigma : ∑ d ∈ ((146361946186458562560000 : ℕ)).divisors.filter (fun d => d.Coprime ((146361946186458562560000 : ℕ) / d)), d = 2 * 146361946186458562560000) : type_of% @Erdos1052.isUnitaryPerfect_146361946186458562560000",
+  "proof": ":= by\n  have key : ∀ n : ℕ, 0 < n → (∑ d ∈ n.divisors.filter (fun d => d.Coprime (n / d)), d = 2 * n) → IsUnitaryPerfect n := by\n    intro n hn hs\n    rw [OSO.L17 n hn, Finset.sum_insert (OSO.L13 n)] at hs\n    exact ⟨by omega, hn⟩\n  exact key _ (by norm_num) Sigma",
+  "open": [
+   "Erdos1052"
+  ],
+  "uses": [
+   "L13",
+   "L17"
+  ],
+  "plan": {
+   "target": "1052.isUnitaryPerfect_146361946186458562560000",
+   "about": "The number is 2^18 · 3 · 5^4 · 7 · 11 · 13 · 19 · 37 · 79 · 109 · 157 · 313. Write σ*(n) for the sum of all unitary divisors of n, n included. The library already has σ*(p^k) = 1 + p^k (L29) and σ*(ab) = σ*(a)·σ*(b) for coprime a, b (L30). So σ* of the number is the product of 1 + p^k over its twelve prime powers, and that product is twice the number. Taking the number itself out of the sum (L17, L13) leaves the proper unitary divisors summing to the number.",
+   "steps": [
+    {
+     "id": "One",
+     "plain": "The unitary divisors of 1 sum to 1.",
+     "statement": ": ∑ d ∈ ((1 : ℕ)).divisors.filter (fun d => d.Coprime ((1 : ℕ) / d)), d = 1",
+     "after": []
+    },
+    {
+     "id": "Split",
+     "plain": "Splitting off a prime power coprime to the rest: σ*(p^k · m) = (1 + p^k) · σ*(m). Follows from L29 and L30.",
+     "statement": "(p k m : ℕ) (hp : p.Prime) (hk : 0 < k) (h : (p ^ k).Coprime m) : ∑ d ∈ (p ^ k * m).divisors.filter (fun d => d.Coprime (p ^ k * m / d)), d = (1 + p ^ k) * ∑ d ∈ m.divisors.filter (fun d => d.Coprime (m / d)), d",
+     "after": []
+    },
+    {
+     "id": "Sigma",
+     "plain": "The unitary divisors of the number sum to twice the number: split off its twelve prime powers one at a time, then multiply out.",
+     "statement": ": ∑ d ∈ ((146361946186458562560000 : ℕ)).divisors.filter (fun d => d.Coprime ((146361946186458562560000 : ℕ) / d)), d = 2 * 146361946186458562560000",
+     "after": [
+      "One",
+      "Split"
+     ]
+    }
+   ]
+  }
  }
 ]

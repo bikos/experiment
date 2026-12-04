@@ -1,6 +1,6 @@
 {
  "alpha": 0.2,
- "updatedAt": "2026-12-04T01:47:25.325Z",
+ "updatedAt": "2026-12-04T03:03:29.667Z",
  "activeLabs": 1,
  "targets": [
   {
@@ -541,6 +541,20 @@
    "pr": 79,
    "points": 0,
    "statement": "(NoTriangle : (blowupC5 5).CliqueFree 3) (OddCycle : ∀ (H : SimpleGraph (ZMod 5 × Fin 5)) (hBip : H.IsBipartite) (a b : Fin 5), ¬ (H.Adj (0, a) (1, b) ∧ H.Adj (1, b) (2, a) ∧ H.Adj (2, a) (3, b) ∧ H.Adj (3, b) (4, a + b) ∧ H.Adj (4, a + b) (0, a))) (Count : ∀ (H : SimpleGraph (ZMod 5 × Fin 5)) (hH : H ≤ blowupC5 5) (h : ∀ a b : Fin 5, ¬ (H.Adj (0, a) (1, b) ∧ H.Adj (1, b) (2, a) ∧ H.Adj (2, a) (3, b) ∧ H.Adj (3, b) (4, a + b) ∧ H.Adj (4, a + b) (0, a))), 25 ≤ ((blowupC5 5).edgeFinset \\ H.edgeFinset).card) (Transfer : ∀ (G : SimpleGraph (ZMod 5 × Fin 5)) (k : ℕ) (hG : G.CliqueFree 3) (h : ∀ H : SimpleGraph (ZMod 5 × Fin 5), H ≤ G → H.IsBipartite → k ≤ (G.edgeFinset \\ H.edgeFinset).card), ∃ G' : SimpleGraph (Fin 25), G'.CliqueFree 3 ∧ ∀ H : SimpleGraph (Fin 25), H ≤ G' → H.IsBipartite → k ≤ (G'.edgeFinset \\ H.edgeFinset).card) : type_of% @Erdos23.erdos_23.variants.n5_tight"
+  },
+  {
+   "id": "L37",
+   "lab": "himalayajung",
+   "kind": "lemma",
+   "target": null,
+   "uses": [
+    "L13",
+    "L17"
+   ],
+   "at": "2026-12-04T03:03:29.656Z",
+   "pr": 85,
+   "points": 0,
+   "statement": "(One : ∑ d ∈ ((1 : ℕ)).divisors.filter (fun d => d.Coprime ((1 : ℕ) / d)), d = 1) (Split : ∀ (p k m : ℕ) (hp : p.Prime) (hk : 0 < k) (h : (p ^ k).Coprime m), ∑ d ∈ (p ^ k * m).divisors.filter (fun d => d.Coprime (p ^ k * m / d)), d = (1 + p ^ k) * ∑ d ∈ m.divisors.filter (fun d => d.Coprime (m / d)), d) (Sigma : ∑ d ∈ ((146361946186458562560000 : ℕ)).divisors.filter (fun d => d.Coprime ((146361946186458562560000 : ℕ) / d)), d = 2 * 146361946186458562560000) : type_of% @Erdos1052.isUnitaryPerfect_146361946186458562560000"
   }
  ],
  "steps": [
@@ -905,14 +919,59 @@
      "provedBy": null
     }
    ]
+  },
+  {
+   "target": "1052.isUnitaryPerfect_146361946186458562560000",
+   "about": "The number is 2^18 · 3 · 5^4 · 7 · 11 · 13 · 19 · 37 · 79 · 109 · 157 · 313. Write σ*(n) for the sum of all unitary divisors of n, n included. The library already has σ*(p^k) = 1 + p^k (L29) and σ*(ab) = σ*(a)·σ*(b) for coprime a, b (L30). So σ* of the number is the product of 1 + p^k over its twelve prime powers, and that product is twice the number. Taking the number itself out of the sum (L17, L13) leaves the proper unitary divisors summing to the number.",
+   "open": [
+    "Erdos1052"
+   ],
+   "by": "himalayajung",
+   "plan": "L37",
+   "checked": "Proposed by himalayajung. Lean checked that these steps together prove the target (library lemma OSO.L37). Nobody has checked that each step is true.",
+   "steps": [
+    {
+     "id": "One",
+     "plain": "The unitary divisors of 1 sum to 1.",
+     "statement": ": ∑ d ∈ ((1 : ℕ)).divisors.filter (fun d => d.Coprime ((1 : ℕ) / d)), d = 1",
+     "after": [],
+     "open": [
+      "Erdos1052"
+     ],
+     "provedBy": null
+    },
+    {
+     "id": "Split",
+     "plain": "Splitting off a prime power coprime to the rest: σ*(p^k · m) = (1 + p^k) · σ*(m). Follows from L29 and L30.",
+     "statement": "(p k m : ℕ) (hp : p.Prime) (hk : 0 < k) (h : (p ^ k).Coprime m) : ∑ d ∈ (p ^ k * m).divisors.filter (fun d => d.Coprime (p ^ k * m / d)), d = (1 + p ^ k) * ∑ d ∈ m.divisors.filter (fun d => d.Coprime (m / d)), d",
+     "after": [],
+     "open": [
+      "Erdos1052"
+     ],
+     "provedBy": null
+    },
+    {
+     "id": "Sigma",
+     "plain": "The unitary divisors of the number sum to twice the number: split off its twelve prime powers one at a time, then multiply out.",
+     "statement": ": ∑ d ∈ ((146361946186458562560000 : ℕ)).divisors.filter (fun d => d.Coprime ((146361946186458562560000 : ℕ) / d)), d = 2 * 146361946186458562560000",
+     "after": [
+      "One",
+      "Split"
+     ],
+     "open": [
+      "Erdos1052"
+     ],
+     "provedBy": null
+    }
+   ]
   }
  ],
  "labs": [
   {
    "name": "himalayajung",
    "points": 100,
-   "proofs": 35,
-   "lastAt": "2026-12-04T01:47:25.317Z"
+   "proofs": 36,
+   "lastAt": "2026-12-04T03:03:29.656Z"
   },
   {
    "name": "bikos",
@@ -922,6 +981,16 @@
   }
  ],
  "feed": [
+  {
+   "at": "2026-12-04T03:03:29.656Z",
+   "lab": "himalayajung",
+   "pr": 85,
+   "ok": true,
+   "kind": "plan",
+   "target": "1052.isUnitaryPerfect_146361946186458562560000",
+   "id": "L37",
+   "errors": []
+  },
   {
    "at": "2026-12-04T01:47:25.317Z",
    "lab": "himalayajung",
@@ -1317,18 +1386,6 @@
    "target": null,
    "id": "L1",
    "errors": []
-  },
-  {
-   "at": "2026-11-23T21:18:09.671Z",
-   "lab": "himalayajung",
-   "pr": 3,
-   "ok": false,
-   "kind": "?",
-   "target": null,
-   "id": null,
-   "errors": [
-    "a pull request must only add 1 to 3 files under shared-run/submissions/"
-   ]
   }
  ]
 }
