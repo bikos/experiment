@@ -1,6 +1,6 @@
 {
  "alpha": 0.2,
- "updatedAt": "2026-12-03T06:50:28.842Z",
+ "updatedAt": "2026-12-04T01:47:25.325Z",
  "activeLabs": 1,
  "targets": [
   {
@@ -530,6 +530,17 @@
    "pr": 59,
    "points": 0,
    "statement": "(n d : ℕ) (hd : d ∈ properUnitaryDivisors n) : 1 < n / d"
+  },
+  {
+   "id": "L36",
+   "lab": "himalayajung",
+   "kind": "lemma",
+   "target": null,
+   "uses": [],
+   "at": "2026-12-04T01:47:25.317Z",
+   "pr": 79,
+   "points": 0,
+   "statement": "(NoTriangle : (blowupC5 5).CliqueFree 3) (OddCycle : ∀ (H : SimpleGraph (ZMod 5 × Fin 5)) (hBip : H.IsBipartite) (a b : Fin 5), ¬ (H.Adj (0, a) (1, b) ∧ H.Adj (1, b) (2, a) ∧ H.Adj (2, a) (3, b) ∧ H.Adj (3, b) (4, a + b) ∧ H.Adj (4, a + b) (0, a))) (Count : ∀ (H : SimpleGraph (ZMod 5 × Fin 5)) (hH : H ≤ blowupC5 5) (h : ∀ a b : Fin 5, ¬ (H.Adj (0, a) (1, b) ∧ H.Adj (1, b) (2, a) ∧ H.Adj (2, a) (3, b) ∧ H.Adj (3, b) (4, a + b) ∧ H.Adj (4, a + b) (0, a))), 25 ≤ ((blowupC5 5).edgeFinset \\ H.edgeFinset).card) (Transfer : ∀ (G : SimpleGraph (ZMod 5 × Fin 5)) (k : ℕ) (hG : G.CliqueFree 3) (h : ∀ H : SimpleGraph (ZMod 5 × Fin 5), H ≤ G → H.IsBipartite → k ≤ (G.edgeFinset \\ H.edgeFinset).card), ∃ G' : SimpleGraph (Fin 25), G'.CliqueFree 3 ∧ ∀ H : SimpleGraph (Fin 25), H ≤ G' → H.IsBipartite → k ≤ (G'.edgeFinset \\ H.edgeFinset).card) : type_of% @Erdos23.erdos_23.variants.n5_tight"
   }
  ],
  "steps": [
@@ -832,14 +843,76 @@
      }
     }
    ]
+  },
+  {
+   "target": "23.variants.n5_tight",
+   "about": "The witness is the blow-up of the 5-cycle with five parts of size 5: vertices (i, a) with i in Z/5 and a in {0..4}, joined when their first coordinates differ by one. It has no triangle. For each pair (a, b) take the 5-cycle (0,a) → (1,b) → (2,a) → (3,b) → (4,a+b) → (0,a), with a+b taken mod 5. A bipartite subgraph has no odd cycle, so it misses an edge of each of these 25 cycles; no two of the cycles share an edge, so it misses at least 25 edges. Last, carry the graph over from Z/5 × {0..4} to the 25 vertices of the statement.",
+   "open": [
+    "Erdos23",
+    "SimpleGraph",
+    "Classical"
+   ],
+   "by": "himalayajung",
+   "plan": "L36",
+   "checked": "Proposed by himalayajung. Lean checked that these steps together prove the target (library lemma OSO.L36). Nobody has checked that each step is true.",
+   "steps": [
+    {
+     "id": "NoTriangle",
+     "plain": "The blow-up of the 5-cycle with parts of size 5 has no triangle.",
+     "statement": ": (blowupC5 5).CliqueFree 3",
+     "after": [],
+     "open": [
+      "Erdos23",
+      "SimpleGraph",
+      "Classical"
+     ],
+     "provedBy": null
+    },
+    {
+     "id": "OddCycle",
+     "plain": "A bipartite graph on these vertices cannot contain all five edges of the cycle (0,a), (1,b), (2,a), (3,b), (4,a+b).",
+     "statement": "(H : SimpleGraph (ZMod 5 × Fin 5)) (hBip : H.IsBipartite) (a b : Fin 5) : ¬ (H.Adj (0, a) (1, b) ∧ H.Adj (1, b) (2, a) ∧ H.Adj (2, a) (3, b) ∧ H.Adj (3, b) (4, a + b) ∧ H.Adj (4, a + b) (0, a))",
+     "after": [],
+     "open": [
+      "Erdos23",
+      "SimpleGraph",
+      "Classical"
+     ],
+     "provedBy": null
+    },
+    {
+     "id": "Count",
+     "plain": "A subgraph of the blow-up that misses an edge of each of the 25 cycles misses at least 25 edges: the cycles share no edge.",
+     "statement": "(H : SimpleGraph (ZMod 5 × Fin 5)) (hH : H ≤ blowupC5 5) (h : ∀ a b : Fin 5, ¬ (H.Adj (0, a) (1, b) ∧ H.Adj (1, b) (2, a) ∧ H.Adj (2, a) (3, b) ∧ H.Adj (3, b) (4, a + b) ∧ H.Adj (4, a + b) (0, a))) : 25 ≤ ((blowupC5 5).edgeFinset \\ H.edgeFinset).card",
+     "after": [],
+     "open": [
+      "Erdos23",
+      "SimpleGraph",
+      "Classical"
+     ],
+     "provedBy": null
+    },
+    {
+     "id": "Transfer",
+     "plain": "A triangle-free graph on Z/5 × {0..4} whose bipartite subgraphs all miss at least k edges gives one on the 25 numbered vertices with the same property.",
+     "statement": "(G : SimpleGraph (ZMod 5 × Fin 5)) (k : ℕ) (hG : G.CliqueFree 3) (h : ∀ H : SimpleGraph (ZMod 5 × Fin 5), H ≤ G → H.IsBipartite → k ≤ (G.edgeFinset \\ H.edgeFinset).card) : ∃ G' : SimpleGraph (Fin 25), G'.CliqueFree 3 ∧ ∀ H : SimpleGraph (Fin 25), H ≤ G' → H.IsBipartite → k ≤ (G'.edgeFinset \\ H.edgeFinset).card",
+     "after": [],
+     "open": [
+      "Erdos23",
+      "SimpleGraph",
+      "Classical"
+     ],
+     "provedBy": null
+    }
+   ]
   }
  ],
  "labs": [
   {
    "name": "himalayajung",
    "points": 100,
-   "proofs": 34,
-   "lastAt": "2026-12-03T06:50:28.835Z"
+   "proofs": 35,
+   "lastAt": "2026-12-04T01:47:25.317Z"
   },
   {
    "name": "bikos",
@@ -849,6 +922,16 @@
   }
  ],
  "feed": [
+  {
+   "at": "2026-12-04T01:47:25.317Z",
+   "lab": "himalayajung",
+   "pr": 79,
+   "ok": true,
+   "kind": "plan",
+   "target": "23.variants.n5_tight",
+   "id": "L36",
+   "errors": []
+  },
   {
    "at": "2026-12-03T06:50:28.835Z",
    "lab": "himalayajung",
