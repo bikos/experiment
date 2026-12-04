@@ -167,8 +167,9 @@ function checkText(sub: Submission, lib: Entry[], target: Target | undefined) {
   // was given, and must not be the target itself over again.
   if (sub.kind === 'plan') for (const st of sub.steps!) same.push(
     asAxiom({ name: `OSO.PlanStep.${st.id}`, open: opens, statement: st.statement }),
-    `${opens.length ? `open ${opens.join(' ')} in\n` : ''}example : type_of% @OSO.PlanStep.${st.id} = (${asProp(st.statement)}) := rfl`,
-    `example : True := by first | (fail_if_success (have : type_of% @OSO.PlanStep.${st.id} = type_of% @${target!.name} := rfl)); trivial | fail "step ${st.id} is the target itself"`, '');
+    // (Compared without unfolding definitions: plain `rfl` can set Lean computing, e.g. the divisors of a 24-digit number.)
+    `${opens.length ? `open ${opens.join(' ')} in\n` : ''}example : type_of% @OSO.PlanStep.${st.id} = (${asProp(st.statement)}) := by with_reducible rfl`,
+    `example : True := by first | (fail_if_success (have : type_of% @OSO.PlanStep.${st.id} = type_of% @${target!.name} := by with_reducible rfl)); trivial | fail "step ${st.id} is the target itself"`, '');
   return { text: [head.join('\n'), sub.proof, ...same].join('\n'), firstProofLine: head.join('\n').split('\n').length + 1 };
 }
 
