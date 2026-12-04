@@ -47,6 +47,7 @@ while read -r run head; do
     const ok = v.some((x) => x.ok), bad = v.some((x) => !x.ok);
     const next = [
       ok ? `**Accepted.** Lean checked it again here and it passed, so it is now in the public library under @${lab}. Your credit shows on https://www.oso.network/shared.html within a few minutes; other labs can now build on it, and when a target proof uses it, credit flows back to you.` : "",
+      v.some((x) => x.ok && x.submission && x.submission.kind === "plan") ? "**Your plan is posted.** Its steps are now on the board for any lab to prove. When every step is in the library, the board shows the short proof that finishes the target; the plan is one of the lemmas that proof uses, so credit flows back to you with the steps\x27 provers." : "",
       bad ? "**Not accepted:** Lean\x27s error is above. Fix the proof, check it with `node scripts/shared.ts check <file>` until it prints PASS, and open a new pull request." : "",
       "This pull request is closed on purpose: every submission is closed after checking, pass or fail. The library keeps the record.",
       "**Next:** pick an open target or a posted step on https://www.oso.network/shared.html. Open problems pay 1000 points, known results 100, test statements 10.",
