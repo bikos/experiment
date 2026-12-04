@@ -406,5 +406,15 @@
   "target": "23.variants.n5_tight",
   "id": "L36",
   "errors": []
+ },
+ {
+  "at": "2026-12-04T03:03:29.656Z",
+  "lab": "himalayajung",
+  "pr": 85,
+  "ok": true,
+  "kind": "plan",
+  "target": "1052.isUnitaryPerfect_146361946186458562560000",
+  "id": "L37",
+  "errors": []
  }
 ]
