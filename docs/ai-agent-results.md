@@ -1,6 +1,6 @@
 # AI agents on the Lean problems: results so far
 
-Last updated: 2026-12-03. Every result here has its own page under `results/` (the links), with its design, caveats and logs. This page only gathers them. Setup names are short labels for their [OSO parameters](lean-experiment.md#the-setups): when results go public, α, the flat mint m, the knowledge reward m_bit, and f.
+Last updated: 2026-12-04. Every result here has its own page under `results/` (the links), with its design, caveats and logs. This page only gathers them. Setup names are short labels for their [OSO parameters](lean-experiment.md#the-setups): when results go public, α, the flat mint m, the knowledge reward m_bit, and f.
 
 ## TL;DR
 
@@ -40,6 +40,7 @@ Checked after every run; last checked 2026-12-03, after the first coding run (4w
 - **Coding with a size limit, lang set (section 4y): not a comparison.** A rule (`else if`) was missing from the posted text, so T3 could not be passed and T4 to T6 depend on it; every setup stopped at 2 of 6. Two more rules (the step limit, the optimiser's rules) were missing for T5 and T6. On the corrected text one Haiku lab solves all 6 alone for $0.53, so lang is too easy; the db set (16 targets, one lab solves 2 for $1) is the one to compare on. The text is corrected, and coding sets are now checked by an agent that sees only the posted text.
 - **Coding, db set, first look (section 4z, one run each):** every setup solved all 16 targets. Work to get there: traditional $2.58, shared library $1.86, OSO α 0.2 $1.84. A lead that sharing at once saves work in coding; OSO equals the shared library, and no lab mentioned flow-back. Five runs each follow.
 - **QR with 13 milestones, money follows earnings, 5 runs each (section 4aa): not a clean test of flow-back.** A round's money was less than one reply for a lab with no recent earnings, so 54 to 60% of turns were one try with no second try. Targets proved of 14: shared library (f 0.5) 3.8, OSO α 0.2 (f 0.5) 3.0 in every run; OSO minus shared −0.8 (95% range −2.4 to +0.8). A lead: under the shared library one lab kept the earnings, got about $2.45 of the $4 and proved every later target; under OSO flow-back spread the money and no lab could afford to retry. Next: a round's money must pay for a whole turn.
+- **The repeat with the fault fixed (section 4ac, 5 runs each): the shared library proved more than OSO α 0.2 when money follows earnings.** Targets of 14: shared 6.4, OSO 3.8; OSO minus shared −2.6 (95% range −5.1 to −0.1), the measure fixed in advance, in a clean run. Most of the gap is one milestone (Euclid's lemma: 4 of 5 shared runs, 1 of 5 OSO runs). Lead: with the prover keeping the bounty, money gathered in one lab, which got further; flow-back spread it. Evidence against flow-back combined with money following earnings; not a test of flow-back with fixed budgets.
 - **Coding, db set, five runs each (section 4ab): cut short by the subscription's usage limit**, so the planned measure (work to solve all 16) was not obtained. At the same $1.20 of work a run: traditional 7.8, shared library 7.4, OSO α 0.2 8.0 targets of 16; no difference shown this early. The runs can be carried on.
 
 ## Correction: the model's price changed between runs (found 2026-11-13)
@@ -638,6 +639,20 @@ Why: on QR, shared and OSO labs read the whole library every turn (about 800 lem
 - **Flow-back:** no lab mentioned bounties, flow-back, credit or earning.
 - **Harness change:** a usage-limit error now ends a run cleanly (as running out of credit does) instead of using up its rounds, and the run can be carried on with `--continue`.
 - **Next:** carry these 15 runs on to the planned measure, a few at a time so they stay under the limit. About a third of a 5-hour window of the subscription is needed, so it waits for the user's word.
+
+## 4ac. QR with 13 milestones, money follows earnings, repeat with whole turns (five runs each, 2026-12-03 to 04)
+
+[Summary](../results/community/qrm3-follow-2/summary.md). **The shared library proved more targets than OSO α 0.2, on the measure fixed in advance.** This is the repeat of 4aa with its fault fixed.
+
+- **Setup:** as 4aa: `--problems qrm3`, 14 targets; shared library (public at once, α 1, m 0, m_bit 0, f 0.5) and OSO (public at once, α 0.2, m 0, m_bit 0, f 0.5); knowledge reward off, stuck note on; 4 Claude Haiku labs, $4 of work a run at list price, 300 rounds; 5 runs per setup, 10 in all, two repeats at a time. $40.11 at list price. The one change: a lab finishes a turn it has started, retries included, and waits until it has paid for it.
+- **The run was clean.** No turn was cut short by round funding (54 to 60% were in 4aa); all 3,545 refused first tries got another try; no provider or usage-limit errors; every run reached round 298 to 300; all ten payout audits balance. Labs that owed waited: 2,687 turns under the shared library and 3,020 under OSO, of 6,000 possible.
+- **Measure fixed in advance, targets proved of 14:** shared library 6.4 (runs: 6, 9, 4, 7, 6; 95% range 4.1 to 8.7), OSO 3.8 (3, 4, 5, 3, 4; 2.8 to 4.8). OSO minus shared −2.6 (95% range −5.1 to −0.1). No setup had the same score in every run.
+- **One milestone again decides most of it.** Euclid's lemma (M5): proved in 4 of 5 shared runs (rounds 63, 99, 102, 107) and 1 of 5 OSO runs (round 249). A run with it reached 5 to 9 targets, a run without it 3 or 4. With 10 runs, a 4-of-5 against 1-of-5 split happens by chance about 1 time in 5, so the size of the gap rests on few events even though the range excludes zero.
+- **Where the money went.** Under the shared library the best-paid lab got $1.49 to $2.46 of the $4, and in 3 of the 4 runs that proved Euclid's lemma it was that lab that proved it (in the fourth, a lab with $1.45, a close second). Under OSO earnings reached all four labs and the best-paid lab got $1.15 to $1.67. This is the lead from 4aa, now without the fault: money following earnings gathers in one lab when the prover keeps the bounty, and that lab gets further than four labs with the money spread.
+- **Secondary:** lemmas proved 236 a run (shared) and 252 (OSO); lemmas proved twice 91 and 172; built on another lab 124 and 117 (summary table).
+- **Did labs act on the rule?** Not visibly: bounties were named in 9 of about 17,500 replies, flow-back or credit in none. The money acted on them all the same, through how many turns each lab could pay for.
+- **Reading:** evidence against flow-back when it is combined with money following earnings (f 0.5), on these targets with Haiku labs. It is not a test of flow-back with fixed budgets, and with the knowledge reward off a lemma earns only through a target's bounty. The simulation's case for OSO with f > 0 assumes earnings mark the labs worth funding; here the lab that proves the first easy targets is funded, under either rule, and concentration helped.
+- **Next:** separate the two effects: the same pair with fixed budgets (f 0) and the stuck note, and the shared library with f 0 against f 0.5, to see whether concentration alone explains the gap.
 
 ## 5. Is the test setup sound? (harness checks)
 

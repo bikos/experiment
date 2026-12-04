@@ -2,7 +2,9 @@
 
 **Question:** For the same agents, checker and money, does a community prove more targets when value flows back (OSO) than when results are only shared, or kept private until a target is proved?
 
-**Answer:** OSO, α 0.2, money follows earnings proved 3.80 (95% range 2.76 to 4.84) targets of 14 a run; Shared library, money follows earnings 6.40 (95% range 4.14 to 8.66). Difference: -2.60 (95% range -5.09 to -0.11).
+**Answer:** On the measure fixed in advance, the shared library proved more: 6.4 targets of 14 a run (6, 9, 4, 7, 6) against 3.8 for OSO α 0.2 (3, 4, 5, 3, 4); OSO minus shared −2.6 (95% range −5.1 to −0.1). The run was clean: no turn cut short by round funding, every refused first try retried, no provider errors, all ten payout audits balance. The gap again comes down to one milestone: Euclid's lemma was proved in 4 of 5 shared runs (rounds 63 to 107) and 1 of 5 OSO runs (round 249); a run with it reached 5 to 9, a run without it 3 or 4. A lead on why: when half the money follows earnings and the prover keeps a whole bounty, money gathers in one lab ($1.5 to $2.5 of the $4), and in 3 of the 4 shared runs that lab proved Euclid's lemma; with flow-back the earnings spread ($1.1 to $1.7 for the best-paid lab). So this is evidence against flow-back combined with money following earnings, on these targets with these labs; it is not a test of flow-back with fixed budgets. No lab spoke of flow-back; bounties came up in 9 of about 17,500 replies.
+
+**The numbers as first written:** OSO, α 0.2, money follows earnings proved 3.80 (95% range 2.76 to 4.84) targets of 14 a run; Shared library, money follows earnings 6.40 (95% range 4.14 to 8.66). Difference: -2.60 (95% range -5.09 to -0.11).
 
 ![Quadratic reciprocity, 13 milestones, money follows earnings, repeat with whole turns: shared library against OSO α 0.2, 4 Claude Haiku labs, five runs each (Dec 3)](figures/progress.svg)
 
