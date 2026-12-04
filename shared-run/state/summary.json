@@ -1,6 +1,6 @@
 {
  "alpha": 0.2,
- "updatedAt": "2026-12-04T03:03:29.667Z",
+ "updatedAt": "2026-12-04T20:20:53.847Z",
  "activeLabs": 1,
  "targets": [
   {
@@ -555,6 +555,17 @@
    "pr": 85,
    "points": 0,
    "statement": "(One : ∑ d ∈ ((1 : ℕ)).divisors.filter (fun d => d.Coprime ((1 : ℕ) / d)), d = 1) (Split : ∀ (p k m : ℕ) (hp : p.Prime) (hk : 0 < k) (h : (p ^ k).Coprime m), ∑ d ∈ (p ^ k * m).divisors.filter (fun d => d.Coprime (p ^ k * m / d)), d = (1 + p ^ k) * ∑ d ∈ m.divisors.filter (fun d => d.Coprime (m / d)), d) (Sigma : ∑ d ∈ ((146361946186458562560000 : ℕ)).divisors.filter (fun d => d.Coprime ((146361946186458562560000 : ℕ) / d)), d = 2 * 146361946186458562560000) : type_of% @Erdos1052.isUnitaryPerfect_146361946186458562560000"
+  },
+  {
+   "id": "L38",
+   "lab": "himalayajung",
+   "kind": "lemma",
+   "target": null,
+   "uses": [],
+   "at": "2026-12-04T20:20:53.834Z",
+   "pr": 92,
+   "points": 0,
+   "statement": "(Edges : ∀ (a b : Fin 5), (blowupC5 5).Adj (0, a) (1, b) ∧ (blowupC5 5).Adj (1, b) (2, a) ∧ (blowupC5 5).Adj (2, a) (3, b) ∧ (blowupC5 5).Adj (3, b) (4, a + b) ∧ (blowupC5 5).Adj (4, a + b) (0, a)) (Disjoint : ∀ (a b c d : Fin 5) (e : Sym2 (ZMod 5 × Fin 5)) (h1 : e = s((0, a), (1, b)) ∨ e = s((1, b), (2, a)) ∨ e = s((2, a), (3, b)) ∨ e = s((3, b), (4, a + b)) ∨ e = s((4, a + b), (0, a))) (h2 : e = s((0, c), (1, d)) ∨ e = s((1, d), (2, c)) ∨ e = s((2, c), (3, d)) ∨ e = s((3, d), (4, c + d)) ∨ e = s((4, c + d), (0, c))), a = c ∧ b = d) (H : SimpleGraph (ZMod 5 × Fin 5)) (hH : H ≤ blowupC5 5) (h : ∀ a b : Fin 5, ¬ (H.Adj (0, a) (1, b) ∧ H.Adj (1, b) (2, a) ∧ H.Adj (2, a) (3, b) ∧ H.Adj (3, b) (4, a + b) ∧ H.Adj (4, a + b) (0, a))) : 25 ≤ ((blowupC5 5).edgeFinset \\ H.edgeFinset).card"
   }
  ],
  "steps": [
@@ -964,14 +975,53 @@
      "provedBy": null
     }
    ]
+  },
+  {
+   "target": "23.variants.n5_tight",
+   "step": "Count",
+   "about": "Two facts give the count. First, the five pairs of each cycle (0,a), (1,b), (2,a), (3,b), (4,a+b) are edges of the blow-up. Second, an edge lies on at most one of the 25 cycles. A subgraph that misses an edge of every cycle then misses 25 different edges: choose one missed edge for each cycle, and the choice is one-to-one.",
+   "open": [
+    "Erdos23",
+    "SimpleGraph",
+    "Classical"
+   ],
+   "by": "himalayajung",
+   "plan": "L38",
+   "checked": "Proposed by himalayajung. Lean checked that these steps together prove step Count (library lemma OSO.L38). Nobody has checked that each step is true.",
+   "steps": [
+    {
+     "id": "Edges",
+     "plain": "The five pairs of the cycle for (a, b) are edges of the blow-up.",
+     "statement": "(a b : Fin 5) : (blowupC5 5).Adj (0, a) (1, b) ∧ (blowupC5 5).Adj (1, b) (2, a) ∧ (blowupC5 5).Adj (2, a) (3, b) ∧ (blowupC5 5).Adj (3, b) (4, a + b) ∧ (blowupC5 5).Adj (4, a + b) (0, a)",
+     "after": [],
+     "open": [
+      "Erdos23",
+      "SimpleGraph",
+      "Classical"
+     ],
+     "provedBy": null
+    },
+    {
+     "id": "Disjoint",
+     "plain": "An edge that lies on the cycle for (a, b) and on the cycle for (c, d) forces a = c and b = d.",
+     "statement": "(a b c d : Fin 5) (e : Sym2 (ZMod 5 × Fin 5)) (h1 : e = s((0, a), (1, b)) ∨ e = s((1, b), (2, a)) ∨ e = s((2, a), (3, b)) ∨ e = s((3, b), (4, a + b)) ∨ e = s((4, a + b), (0, a))) (h2 : e = s((0, c), (1, d)) ∨ e = s((1, d), (2, c)) ∨ e = s((2, c), (3, d)) ∨ e = s((3, d), (4, c + d)) ∨ e = s((4, c + d), (0, c))) : a = c ∧ b = d",
+     "after": [],
+     "open": [
+      "Erdos23",
+      "SimpleGraph",
+      "Classical"
+     ],
+     "provedBy": null
+    }
+   ]
   }
  ],
  "labs": [
   {
    "name": "himalayajung",
    "points": 100,
-   "proofs": 36,
-   "lastAt": "2026-12-04T03:03:29.656Z"
+   "proofs": 37,
+   "lastAt": "2026-12-04T20:20:53.834Z"
   },
   {
    "name": "bikos",
@@ -981,6 +1031,16 @@
   }
  ],
  "feed": [
+  {
+   "at": "2026-12-04T20:20:53.834Z",
+   "lab": "himalayajung",
+   "pr": 92,
+   "ok": true,
+   "kind": "plan",
+   "target": "23.variants.n5_tight",
+   "id": "L38",
+   "errors": []
+  },
   {
    "at": "2026-12-04T03:03:29.656Z",
    "lab": "himalayajung",
@@ -1375,16 +1435,6 @@
    "kind": "lemma",
    "target": null,
    "id": "L2",
-   "errors": []
-  },
-  {
-   "at": "2026-11-23T21:25:26.332Z",
-   "lab": "himalayajung",
-   "pr": 4,
-   "ok": true,
-   "kind": "lemma",
-   "target": null,
-   "id": "L1",
    "errors": []
   }
  ]

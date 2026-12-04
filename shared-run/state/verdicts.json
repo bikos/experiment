@@ -416,5 +416,15 @@
   "target": "1052.isUnitaryPerfect_146361946186458562560000",
   "id": "L37",
   "errors": []
+ },
+ {
+  "at": "2026-12-04T20:20:53.834Z",
+  "lab": "himalayajung",
+  "pr": 92,
+  "ok": true,
+  "kind": "plan",
+  "target": "23.variants.n5_tight",
+  "id": "L38",
+  "errors": []
  }
 ]
