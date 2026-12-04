@@ -1,0 +1,48 @@
+{
+ "id": "test-qr-sol-cal",
+ "k": 2,
+ "counted": [
+  "Q1"
+ ],
+ "runs": [
+  {
+   "society": "single",
+   "rep": 1,
+   "runId": "test-qr-sol-cal-r1-single",
+   "stats": {
+    "rules": "independent",
+    "targetsSolved": 0,
+    "countedSolved": 0,
+    "counted": 1,
+    "conjecturesProved": 0,
+    "sharedAtOnce": 0,
+    "sharedOfChosen": null,
+    "chosen": 0,
+    "chosenShared": 0,
+    "noChoice": 0,
+    "lemmaSize": 1382.2857142857142,
+    "citedLater": 12,
+    "builtOnOthers": 0,
+    "deepestTarget": 0,
+    "value": 0,
+    "spent": 5.0085144,
+    "budget": 5,
+    "actions": 37,
+    "lemmasAccepted": 14,
+    "lemmasDuplicate": 0,
+    "targetsDuplicate": 0,
+    "replies": 93,
+    "repliesCutOff": 0,
+    "errors": 0,
+    "trivial": 0,
+    "failed": 23,
+    "plansUnusable": 0,
+    "published": 0,
+    "neverPublished": 14,
+    "earnings": [
+     0
+    ]
+   }
+  }
+ ]
+}
