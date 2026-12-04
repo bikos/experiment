@@ -652,5 +652,42 @@
     }
    ]
   }
+ },
+ {
+  "id": "L38",
+  "name": "OSO.L38",
+  "lab": "himalayajung",
+  "pr": 92,
+  "at": "2026-12-04T20:20:53.834Z",
+  "prAt": "2026-12-04T20:17:42Z",
+  "kind": "lemma",
+  "target": null,
+  "statement": "(Edges : ∀ (a b : Fin 5), (blowupC5 5).Adj (0, a) (1, b) ∧ (blowupC5 5).Adj (1, b) (2, a) ∧ (blowupC5 5).Adj (2, a) (3, b) ∧ (blowupC5 5).Adj (3, b) (4, a + b) ∧ (blowupC5 5).Adj (4, a + b) (0, a)) (Disjoint : ∀ (a b c d : Fin 5) (e : Sym2 (ZMod 5 × Fin 5)) (h1 : e = s((0, a), (1, b)) ∨ e = s((1, b), (2, a)) ∨ e = s((2, a), (3, b)) ∨ e = s((3, b), (4, a + b)) ∨ e = s((4, a + b), (0, a))) (h2 : e = s((0, c), (1, d)) ∨ e = s((1, d), (2, c)) ∨ e = s((2, c), (3, d)) ∨ e = s((3, d), (4, c + d)) ∨ e = s((4, c + d), (0, c))), a = c ∧ b = d) (H : SimpleGraph (ZMod 5 × Fin 5)) (hH : H ≤ blowupC5 5) (h : ∀ a b : Fin 5, ¬ (H.Adj (0, a) (1, b) ∧ H.Adj (1, b) (2, a) ∧ H.Adj (2, a) (3, b) ∧ H.Adj (3, b) (4, a + b) ∧ H.Adj (4, a + b) (0, a))) : 25 ≤ ((blowupC5 5).edgeFinset \\ H.edgeFinset).card",
+  "proof": ":= by\n  have miss : ∀ p : Fin 5 × Fin 5, ∃ e ∈ (blowupC5 5).edgeFinset \\ H.edgeFinset, e = s((0, p.1), (1, p.2)) ∨ e = s((1, p.2), (2, p.1)) ∨ e = s((2, p.1), (3, p.2)) ∨ e = s((3, p.2), (4, p.1 + p.2)) ∨ e = s((4, p.1 + p.2), (0, p.1)) := by\n    rintro ⟨a, b⟩\n    obtain ⟨e0, e1, e2, e3, e4⟩ := Edges a b\n    have hab := h a b\n    simp only [not_and_or] at hab\n    rcases hab with c | c | c | c | c\n    · exact ⟨_, by simp only [Finset.mem_sdiff, mem_edgeFinset, mem_edgeSet]; exact ⟨e0, c⟩, Or.inl rfl⟩\n    · exact ⟨_, by simp only [Finset.mem_sdiff, mem_edgeFinset, mem_edgeSet]; exact ⟨e1, c⟩, Or.inr (Or.inl rfl)⟩\n    · exact ⟨_, by simp only [Finset.mem_sdiff, mem_edgeFinset, mem_edgeSet]; exact ⟨e2, c⟩, Or.inr (Or.inr (Or.inl rfl))⟩\n    · exact ⟨_, by simp only [Finset.mem_sdiff, mem_edgeFinset, mem_edgeSet]; exact ⟨e3, c⟩, Or.inr (Or.inr (Or.inr (Or.inl rfl)))⟩\n    · exact ⟨_, by simp only [Finset.mem_sdiff, mem_edgeFinset, mem_edgeSet]; exact ⟨e4, c⟩, Or.inr (Or.inr (Or.inr (Or.inr (rfl))))⟩\n  choose f hf1 hf2 using miss\n  have finj : Function.Injective f := by\n    intro p q hpq\n    have hp := hf2 p\n    have hq := hf2 q\n    rw [hpq] at hp\n    obtain ⟨a, b⟩ := p\n    obtain ⟨c, d⟩ := q\n    obtain ⟨k1, k2⟩ := Disjoint a b c d (f (c, d)) hp hq\n    rw [k1, k2]\n  have key := Finset.card_le_card_of_injOn (s := (Finset.univ : Finset (Fin 5 × Fin 5))) f (fun p _ => hf1 p) finj.injOn\n  simpa using key",
+  "open": [
+   "Erdos23",
+   "SimpleGraph",
+   "Classical"
+  ],
+  "uses": [],
+  "plan": {
+   "target": "23.variants.n5_tight",
+   "step": "Count",
+   "about": "Two facts give the count. First, the five pairs of each cycle (0,a), (1,b), (2,a), (3,b), (4,a+b) are edges of the blow-up. Second, an edge lies on at most one of the 25 cycles. A subgraph that misses an edge of every cycle then misses 25 different edges: choose one missed edge for each cycle, and the choice is one-to-one.",
+   "steps": [
+    {
+     "id": "Edges",
+     "plain": "The five pairs of the cycle for (a, b) are edges of the blow-up.",
+     "statement": "(a b : Fin 5) : (blowupC5 5).Adj (0, a) (1, b) ∧ (blowupC5 5).Adj (1, b) (2, a) ∧ (blowupC5 5).Adj (2, a) (3, b) ∧ (blowupC5 5).Adj (3, b) (4, a + b) ∧ (blowupC5 5).Adj (4, a + b) (0, a)",
+     "after": []
+    },
+    {
+     "id": "Disjoint",
+     "plain": "An edge that lies on the cycle for (a, b) and on the cycle for (c, d) forces a = c and b = d.",
+     "statement": "(a b c d : Fin 5) (e : Sym2 (ZMod 5 × Fin 5)) (h1 : e = s((0, a), (1, b)) ∨ e = s((1, b), (2, a)) ∨ e = s((2, a), (3, b)) ∨ e = s((3, b), (4, a + b)) ∨ e = s((4, a + b), (0, a))) (h2 : e = s((0, c), (1, d)) ∨ e = s((1, d), (2, c)) ∨ e = s((2, c), (3, d)) ∨ e = s((3, d), (4, c + d)) ∨ e = s((4, c + d), (0, c))) : a = c ∧ b = d",
+     "after": []
+    }
+   ]
+  }
  }
 ]
