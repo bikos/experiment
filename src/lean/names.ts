@@ -2,6 +2,7 @@
 // An experiment without a name here shows its id; ids starting with "stub" are pipeline tests with stand-in agents.
 
 export const EXPERIMENT_NAMES: Record<string, string> = {
+  'qrm3-follow-2': "Quadratic reciprocity, 13 milestones, money follows earnings, repeat with whole turns: shared library against OSO α 0.2, 4 Claude Haiku labs, five runs each (Dec 3)",
   'test-qrm3-finish-turn-haiku': "Check of the fix after qrm3-follow-1: a started turn finishes with its retries. Four setups with money following earnings (f 0.5), 4 Claude Haiku labs, $0.18 a lab, 60 rounds, one run each (Dec 3)",
   'test-qrm3-finish-turn-codex': "The same check with GPT-6 Luna labs through the Codex login: four setups with money following earnings (f 0.5), 4 labs, $0.18 a lab, 60 rounds, one run each (Dec 3)",
   'test-qrm3-sol-cal': "Calibration: one GPT-6.2 Sol lab (Codex login) alone on quadratic reciprocity with 13 milestones, $2 of listed work (Dec 3)",
@@ -46,6 +47,7 @@ export const EXPERIMENT_NAMES: Record<string, string> = {
 /** The question each experiment asks, in plain words: one piece of OSO's central question (which organizational
  *  structure gets the most out of a group). The letter is the core experiment it belongs to (A scaling, B incentives). */
 export const EXPERIMENT_QUESTIONS: Record<string, string> = {
+  'qrm3-follow-2': "Repeat of qrm3-follow-1 with its fault fixed (a lab now finishes a turn it has started, retries included, and waits until it has paid for it). When half of each round's money goes to labs by what they earned, does credit flowing back (OSO, α 0.2) get four Claude Haiku labs further through 13 milestones toward quadratic reciprocity than a shared library where the prover keeps it all? Measure fixed in advance: targets proved of 14 at equal work, OSO minus shared, with a 95% range over five runs each. Also fixed: no turn may be cut short by round funding; if one setup has the same score in every run, or runs split on one milestone, that is said before the mean. [A]",
   'test-qrm3-finish-turn-haiku': "With money released round by round, does every turn a lab starts now get its searches and retries, with the lab waiting afterwards until what it owes is paid? Pass: no turn ended by round funding, and the payout audits balance. One run each of four setups; not a comparison. [A]",
   'test-qrm3-finish-turn-codex': "With money released round by round, does every turn a lab starts now get its searches and retries, with the lab waiting afterwards until what it owes is paid? Pass: no turn ended by round funding, and the payout audits balance. One run each of four setups; not a comparison. [A]",
   'test-qrm3-sol-cal': "How far does one GPT-6.2 Sol lab get alone on the 14 QR targets with $2 of listed work? A set that one lab finishes alone cannot tell setups apart. [A]",
