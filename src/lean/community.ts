@@ -254,8 +254,9 @@ export interface Payout { round: number; lab: number; result: string; amount: nu
  *  subscription's usage limit (code-db-haiku-2: all 15 runs spent rounds 35 to 300 on such turns): no later call
  *  can succeed until someone acts, and `--continue` carries a stopped run on. */
 export const stopsRun = (message: string): string | null =>
-  /\b402\b|credits/i.test(message) ? 'out of credit'
-  : /hit your .{0,40}limit|usage limit reached|rate limit reached/i.test(message) ? `usage limit (${message.replace(/^Claude Code: /, '').slice(0, 120)}); carry on with --continue after it resets`
+  // The usage limit first: the Codex login's message also offers to "purchase more credits".
+  /hit your .{0,40}limit|usage limit reached|rate limit reached/i.test(message) ? `usage limit (${(/You.ve hit your[^"]*/.exec(message)?.[0] ?? message.replace(/^(Claude Code|Codex CLI): /, '')).slice(0, 260)}); carry on with --continue after it resets`
+  : /\b402\b|credits/i.test(message) ? 'out of credit'
   : null;
 
 export async function listPrices(models: string[]): Promise<Record<string, { input: number; output: number }>> {
