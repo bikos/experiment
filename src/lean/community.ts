@@ -38,7 +38,7 @@ export type Rules = 'traditional' | 'oso' | 'shared' | 'independent' | 'planner'
  */
 export const LEAN_REWARDS = {
   checkedAgainst: 6,
-  gaps: (o: Pick<CommunityOptions, 'knowledge' | 'split'>): string[] => [
+  gaps: (o: Pick<CommunityOptions, 'knowledge' | 'split'> & Partial<Pick<CommunityOptions, 'follow'>>): string[] => [
     o.knowledge === 'off'
       ? 'the knowledge reward is off (the simulation pays 1 per new bit since v5): Lean has no agreed measure of a result\'s new knowledge yet, see docs/design.md'
       : o.knowledge === 'proof-size'
@@ -47,6 +47,8 @@ export const LEAN_REWARDS = {
     o.split === 'lines-saved'
       ? 'value flowing back is split by the lines each parent saves (its own proof\'s length in symbols), a stand-in for the work it saves (1/p) in the simulation'
       : 'value flowing back is split by the money spent proving each parent, not by the work a parent saves (1/p) as in the simulation',
+    ...(o.follow !== undefined ? ['money follows earnings: the equal part of each round\'s money goes to the labs that have not passed, not to all labs as in the simulation'] : []),
+    ...(o.follow !== undefined ? ['money follows earnings: since 2026-12-03 a lab finishes a turn it has started and may owe up to one turn\'s cost, then waits; in the simulation an agent makes only the attempts it can pay for'] : []),
   ],
 };
 /** Rules under which a result is public as soon as Lean accepts it. */
@@ -253,6 +255,8 @@ export interface Payout { round: number; lab: number; result: string; amount: nu
 /** Why a failed model call ends the run, or null if the run should go on. Out of credit, or the Claude
  *  subscription's usage limit (code-db-haiku-2: all 15 runs spent rounds 35 to 300 on such turns): no later call
  *  can succeed until someone acts, and `--continue` carries a stopped run on. */
+/** `stopsRun`, worded for this run: a run where money follows earnings cannot be carried on (its funding state is not saved). */
+const stopReason = (message: string, opts: Pick<CommunityOptions, 'follow'>) => { const why = stopsRun(message); return why && opts.follow !== undefined ? why.replace('carry on with --continue after it resets', 'this run cannot be carried on (money follows earnings): run this repeat again after it resets') : why; };
 export const stopsRun = (message: string): string | null =>
   // The usage limit first: the Codex login's message also offers to "purchase more credits".
   /hit your .{0,40}limit|usage limit reached|rate limit reached/i.test(message) ? `usage limit (${(/You.ve hit your[^"]*/.exec(message)?.[0] ?? message.replace(/^(Claude Code|Codex CLI): /, '')).slice(0, 260)}); carry on with --continue after it resets`
@@ -911,7 +915,7 @@ export async function runCommunity(opts: CommunityOptions, chatFor: (com: Commun
       if (com.active(0)) await com.plan(round, chats[0], (u) => price(opts.agents[0], u), (a) => appendFileSync(file, JSON.stringify(a) + '\n')).catch((e) => {
         const msg = (e as Error).message;
         log(`  round ${round} · planner: error ${msg}`);
-        stopped = stopsRun(msg) ?? stopped;
+        stopped = stopReason(msg, opts) ?? stopped;
       });
       if (stopped) break;
       const last = com.actions.at(-1);
@@ -938,7 +942,7 @@ export async function runCommunity(opts: CommunityOptions, chatFor: (com: Commun
       appendFileSync(file, JSON.stringify(a) + '\n');
       // Out of credit, or the Claude subscription's usage limit: every later call fails too, so the run would only
       // look like labs giving up, and would use up its rounds on turns that never happened.
-      stopped = stopsRun(msg) ?? stopped;
+      stopped = stopReason(msg, opts) ?? stopped;
     })));
     com.settle(before);
   }

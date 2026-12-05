@@ -91,3 +91,13 @@ test('a plan for a posted step: the step\'s statement is the conclusion, and its
   assert.match(l.checked, /prove step S2 /);
   assert.equal(finishProof(l, lib), ':= by apply OSO.L5 OSO.L6 OSO.L7 <;> assumption');
 });
+
+test('a plan for a step can name the list its step is in', async () => {
+  const { parentStep } = await import('../scripts/shared.ts');
+  const mk = (id: string, statement: string): Entry => ({ ...entry(id, 'x', ['Erdos23']), plan: { target: '23.main', about: 'r', steps: [{ id: 'S1', plain: 'p', statement }] } });
+  const lib = [mk('L5', ': 1 = 1'), mk('L6', ': 2 = 2')];
+  assert.equal(parentStep({ target: '23.main', step: 'S1' }, lib)!.statement, ': 1 = 1');
+  assert.equal(parentStep({ target: '23.main', step: 'S1', of: 'L6' }, lib)!.statement, ': 2 = 2');
+  assert.equal(parentStep({ target: '23.main', step: 'S1', of: 'posted' }, lib), undefined);
+  assert.equal(parentStep({ target: '23.main', step: 'S9', of: 'L5' }, lib), undefined);
+});

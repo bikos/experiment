@@ -424,11 +424,11 @@ The AI-model tests use a third idea graph, **the Lean graph**, with the definiti
 - **An attempt** works when Lean accepts the proof. The work $W_x(K)$ is not set but measured: what models spend to prove $x$.
 - **Parents** are exactly the earlier ideas a proof uses; Lean records them.
 - **Bounties:** $B_x = B_0 \cdot 2^{\,\ell_x - 1}$ for the posted theorems, where $\ell_x$ is the theorem's level in the reference tree.
-- **Money** is dollars, as charged by the model provider, and each agent gets the same budget.
+- **Money** is dollars of work at a fixed reference price per token (list price for labs on a subscription). By default each agent gets the same fixed budget; with money following earnings (f, section 5) it is released round by round as in the simulation, except that the equal part goes to the labs that have not passed, and a lab finishes a turn it has started and waits until it has paid for it.
 - **The knowledge reward is off** (since 2026-11-06; a setting): a new result earns nothing for itself, and only bounties pay, flowing back by $\alpha$. Lean has no agreed measure of a result's new bits yet; see [the knowledge reward in Lean](design.md#the-knowledge-reward-in-lean).
-- **Contribution** uses the money spent to prove each parent, $\text{spent}_y$, as the stand-in for the work it saves (exact only if the parent would have to be proved again from scratch):
+- **Contribution** uses the length of each parent's own proof in symbols, $\text{size}_y$, as the stand-in for the work it saves (runs before 2026-11-08 used the money spent to prove it):
 
-$$w_{y \to x} = \frac{\text{spent}_y}{\sum_{y' \to x} \text{spent}_{y'}}$$
+$$w_{y \to x} = \frac{\text{size}_y}{\sum_{y' \to x} \text{size}_{y'}}$$
 
 - **Choices** (what to attempt, whether to pass) are the models' own, not the formulas of sections 8 and 9. Sharing is set by the rules: traditional publishes when an idea with a bounty is proved, OSO at once.
 - **ROI** is bounty value per dollar.
