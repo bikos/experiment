@@ -175,13 +175,22 @@ function checkText(sub: Submission, lib: Entry[], target: Target | undefined, pa
   ];
   const stored = sub.kind === 'lemma' ? sub.statement! : sub.kind === 'plan' ? sig : null;
   const same = stored !== null ? ['', asAxiom({ name: 'OSO.stored', open: opens, statement: stored }), 'example : type_of% @OSO.attempt = type_of% @OSO.stored := rfl', ''] : [''];
-  // A plan: each step, written after the proof exactly as the board will post it, must be the hypothesis the proof
-  // was given, and must not be the target itself over again.
-  if (sub.kind === 'plan') for (const st of sub.steps!) same.push(
-    asAxiom({ name: `OSO.PlanStep.${st.id}`, open: opens, statement: st.statement }),
-    // (Compared without unfolding definitions: plain `rfl` can set Lean computing, e.g. the divisors of a 24-digit number.)
-    `${opens.length ? `open ${opens.join(' ')} in\n` : ''}example : type_of% @OSO.PlanStep.${st.id} = (${asProp(st.statement)}) := by with_reducible rfl`,
-    `${opens.length ? `open ${opens.join(' ')} in\n` : ''}example : True := by first | (fail_if_success (have : type_of% @OSO.PlanStep.${st.id} = ${parent ? `(${asProp(parent.statement)})` : `type_of% @${target!.name}`} := by with_reducible rfl)); trivial | fail "step ${st.id} is the target itself"`, '');
+  // A plan: after the proof, each step is written again exactly as the board will post it (an axiom, read on its own),
+  // and so is what the plan is for (the target, or the posted step in its own namespaces). The lemma Lean proved must
+  // say exactly "these posted steps give that": inside the lemma a step's id could otherwise hide a real name that a
+  // later step, or the conclusion, mentions, and the board would post steps the proof never assumed. (The axioms sit
+  // in the namespace OSO, like a lemma's own check, and not in one of their own, which would hide names again.) Compared
+  // without unfolding definitions: plain `rfl` can set Lean computing, e.g. the divisors of a 24-digit number.
+  if (sub.kind === 'plan') {
+    const inOpens = opens.length ? `open ${opens.join(' ')} in\n` : '';
+    for (const st of sub.steps!) same.push(asAxiom({ name: `OSO.PlanStep_${st.id}`, open: opens, statement: st.statement }));
+    if (parent) same.push(asAxiom({ name: 'OSO.PlanFor', open: parent.open, statement: parent.statement }));
+    const goal = parent ? 'type_of% @OSO.PlanFor' : `type_of% @${target!.name}`;
+    same.push(
+      `example : type_of% @OSO.attempt = (${sub.steps!.map((st) => `(type_of% @OSO.PlanStep_${st.id}) → `).join('')}${goal}) := by first | with_reducible rfl | fail "the posted steps are not what the proof assumed: a step id hides a name that a step or the conclusion uses"`, '');
+    for (const st of sub.steps!) same.push(
+      `${inOpens}example : True := by first | (fail_if_success (have : type_of% @OSO.PlanStep_${st.id} = ${goal} := by with_reducible rfl)); trivial | fail "step ${st.id} is the target itself"`, '');
+  }
   return { text: [head.join('\n'), sub.proof, ...same].join('\n'), firstProofLine: head.join('\n').split('\n').length + 1 };
 }
 
@@ -203,7 +212,7 @@ export async function checkOne(file: string, before?: Entry[]): Promise<Verdict>
       if (lib.some((e) => e.kind === 'lemma' && sameStatement(e, parent))) errors.push(`step ${sub.step} is already proved: a plan for it is no longer needed`);
       const missing = parent.open.filter((o) => !(sub.open ?? []).includes(o));
       if (missing.length) errors.push(`\`open\` must include the step's namespaces: ${missing.join(', ')}`);
-      for (const st of Array.isArray(sub.steps) ? sub.steps : []) if (typeof st?.id === 'string' && new RegExp(`(^|[^A-Za-z0-9_.'])${st.id}([^A-Za-z0-9_.']|$)`).test(parent.statement)) errors.push(`step id ${st.id} is also a name in the statement of step ${sub.step}: choose another id`);
+      for (const st of Array.isArray(sub.steps) ? sub.steps : []) if (typeof st?.id === 'string' && STEP_ID.test(st.id) && new RegExp(`(^|[^A-Za-z0-9_.'])${st.id}([^A-Za-z0-9_.']|$)`).test(parent.statement)) errors.push(`step id ${st.id} is also a name in the statement of step ${sub.step}: choose another id`);
     }
   }
   if (sub.kind === 'plan' && target && lib.some((e) => e.kind === 'target' && e.target === target.id)) errors.push(`${target.id} is already proved: a plan for it is no longer needed`);
@@ -221,7 +230,7 @@ export async function checkOne(file: string, before?: Entry[]): Promise<Verdict>
   const c = await compileAndRead(DIR, join(DIR, '.check'), text, 'OSO.attempt', 600_000);
   if (c.timedOut) return { file, ok: false, errors: ['Lean timed out (10 minutes)'], uses: [], submission: sub };
   const re = /^[^\n:]*\.lean:(\d+):(\d+): error(?:\([^)]*\))?: ([\s\S]*?)(?=^[^\n:]*\.lean:\d+:\d+: |(?![\s\S]))/gm;
-  for (const m of c.out.matchAll(re)) errors.push(/^step \S+ is the target itself/.test(m[3].trim()) ? `${m[3].trim().split('\n')[0].replace('the target itself', sub.step ? `step ${sub.step} itself` : 'the target itself')}: a step must be something smaller` : `line ${Number(m[1]) - firstProofLine + 1}, column ${m[2]}: ${m[3].trim().slice(0, 1500)}`);
+  for (const m of c.out.matchAll(re)) errors.push(/^the posted steps are not what the proof assumed/.test(m[3].trim()) ? m[3].trim().split('\n')[0] : /^step \S+ is the target itself/.test(m[3].trim()) ? `${m[3].trim().split('\n')[0].replace('the target itself', sub.step ? `step ${sub.step} itself` : 'the target itself')}: a step must be something smaller` : `line ${Number(m[1]) - firstProofLine + 1}, column ${m[2]}: ${m[3].trim().slice(0, 1500)}`);
   const axioms = Array.isArray(c.axioms) ? c.axioms : null;
   const names = new Set(lib.map((e) => e.name));
   const uses = (axioms ?? []).filter((a) => names.has(a));
@@ -350,6 +359,9 @@ if (cmd === 'board') {
     writeFileSync(f, JSON.stringify(e.kind === 'target' ? { kind: 'target', target: e.target, proof: e.proof, open: e.open } : e.plan ? { kind: 'plan', target: e.plan.target, ...(e.plan.step ? { step: e.plan.step } : {}), about: e.plan.about, steps: e.plan.steps, proof: e.proof, open: e.open } : { kind: 'lemma', statement: e.statement, proof: e.proof, open: e.open }));
     const v = await checkOne(f, lib.slice(0, i));
     const usesOk = [...v.uses].sort().join() === [...e.uses].sort().join();
+    // A plan's stored statement is built from its steps: it must still be what they give (later proofs rely on it).
+    const t = e.plan ? board().find((x) => x.id === e.plan!.target) : undefined;
+    if (e.plan && v.ok && !(t && planStatement(e.plan.steps, t, parentStep({ target: e.plan.target, step: e.plan.step }, lib.slice(0, i))) === e.statement)) { v.ok = false; v.errors = ['the stored statement is not the one its steps give']; }
     if (!v.ok || !usesOk) bad++;
     console.log(`${v.ok && usesOk ? 'OK  ' : 'BAD '} ${e.id} (${e.lab}, #${e.pr})${v.ok ? (usesOk ? '' : `: uses ${v.uses.join(', ')}, recorded ${e.uses.join(', ')}`) : ': ' + v.errors.join(' / ').slice(0, 300)}`);
   }
