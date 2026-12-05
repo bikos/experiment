@@ -115,6 +115,8 @@ const setups = sources.map(({ key, from, repeats, earlier }) => {
     return {
       // A run stopped by hand has no result.json; stopped.json ({ at, reason }) marks it finished where it stopped.
       rep: k + 1, status: existsSync(join(dir, 'result.json')) || existsSync(join(dir, 'stopped.json')) ? 'done' as const : 'running' as const,
+      // Ended before its money or rounds ran out and before every target was proved: stopped by hand or by a usage limit.
+      cut: existsSync(join(dir, 'stopped.json')) || (existsSync(join(dir, 'result.json')) && !!(JSON.parse(readFileSync(join(dir, 'result.json'), 'utf8')) as { stopped?: string }).stopped),
       round: Math.max(0, ...actions.map((a) => a.round)), spent, targets,
       lemmas: actions.filter((a) => a.kind === 'lemma' && a.ok).length, steps, lsteps, tests, provedAt,
       // Coordination the harness paid for (freeCoordination: searches), not in `spent`, at the same price.
@@ -205,9 +207,9 @@ const snapshot = {
     const upTo = Math.max(0, ...started.map((r) => r.spent)) * (1 + 1e-9);
     // The grid, then one last point at the setup's own spend, so a proof just before the line ends still shows.
     const own = upTo / (1 + 1e-9);
-    // The mean at money m is over the runs that have got that far (spent m, or ended early with every target proved): a run that has only just
+    // The mean at money m is over the runs that have got that far (spent m, or finished): a run that has only just
     // begun, or that a usage limit stopped, must not count, at its first few steps, for every amount of money it has not yet spent.
-    const reached = (m: number) => { const got = started.filter((r) => r.spent >= m * (1 - 1e-9) || r.targets.length >= tasks.length); return got.length ? got : started; };
+    const reached = (m: number) => { const got = started.filter((r) => r.spent >= m * (1 - 1e-9) || (r.status === 'done' && !r.cut)); return got.length ? got : started; };
     const meanAt = (pick: (r: (typeof started)[number]) => [number, number][]) => (m: number) => { const rs = reached(m); return rs.reduce((a, r) => a + at(pick(r), m), 0) / rs.length; };
     const grid = (f: (m: number) => number) => [...Array.from({ length: GRID + 1 }, (_, g) => reach * g / GRID).filter((m, g) => g === 0 || m < own), ...(own > 0 ? [own] : [])].map((m) => [m, f(m)]);
     return {
