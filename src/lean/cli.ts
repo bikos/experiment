@@ -121,7 +121,7 @@ if (cmd === 'community') {
   const pick = (name: string, fallback: string) => (cfg[name] !== undefined ? String(Array.isArray(cfg[name]) ? (cfg[name] as unknown[]).join(',') : cfg[name]) : value(name, fallback));
   const agents = pick('agents', 'deepseek/deepseek-v4.1-flash,google/gemini-3.8-flash,openai/gpt-5.6-terra,deepseek/deepseek-v4.1-flash').split(',');
   // --codex-price: list prices for Codex models the table does not have (dollars per million tokens: input, cached input, output).
-  const codexGiven = pick('codex-price', '') ? pick('codex-price', '').split(',').map(Number) as [number, number, number] : undefined;
+  const codexGiven = pick('codex-price', '') ? pick('codex-price', '').split(',').map((x) => (x.trim() === '' ? NaN : Number(x))) as [number, number, number] : undefined;
   const base = {
     agents, budget: Number(pick('budget', '0.5')), rounds: Number(pick('rounds', '30')), repairs: Number(pick('repairs', '2')),
     alpha: 0.8, mint: 1, knowledge: pick('knowledge', 'off') as 'off' | 'flat-mint' | 'proof-size', split: 'lines-saved' as const, pricing: pick('pricing', 'reference') as 'reference' | 'charged', ...(pick('providers', '') ? { providers: pick('providers', '').split(',') } : {}), ...(pick('follow', '') !== '' ? { follow: Number(pick('follow', '')) } : {}), effort: pick('effort', 'medium') as 'low' | 'medium' | 'high', allowGrind: stub,
@@ -172,7 +172,7 @@ if (cmd === 'community') {
     ...(() => { try { return [...new Set(rules.flatMap((r) => checkOptions(societies.length ? societyOptions(r, { ...base, rules: 'oso' }) : { ...base, rules: r })))]; } catch (e) { return [(e as Error).message]; } })(),
   ];
   for (const model of agents) {
-    if (model.startsWith('codex:') && !(model.slice(6) in CODEX_PRICES) && !(codexGiven?.length === 3 && codexGiven.every((x) => Number.isFinite(x) && x >= 0))) bad.push(`No list price for ${model}: add --codex-price input,cached,output (dollars per million tokens). Listed: ${Object.keys(CODEX_PRICES).join(', ')}`);
+    if (model.startsWith('codex:') && !Object.hasOwn(CODEX_PRICES, model.slice(6)) && !(codexGiven?.length === 3 && codexGiven.every((x) => Number.isFinite(x) && x >= 0))) bad.push(`No list price for ${model}: add --codex-price input,cached,output (dollars per million tokens). Listed: ${Object.keys(CODEX_PRICES).join(', ')}`);
   }
   if (bad.length) { console.error(`Not started:\n- ${bad.join('\n- ')}`); process.exit(1); }
   console.log(`${rules.length} communities × ${agents.length} labs × $${base.budget} = $${(rules.length * agents.length * base.budget).toFixed(2)} at most; up to ${base.rounds} rounds.`);
