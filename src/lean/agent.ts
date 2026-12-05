@@ -218,7 +218,7 @@ export const CODEX_PRICES: Record<string, [number, number, number]> = {
  *  `given` is the --codex-price fallback for models without a listed price. Codex reports cached tokens within
  *  input_tokens; codexChat takes them out of `input`. */
 export function codexPrice(model: string, u: Usage, given?: [number, number, number]): number {
-  const p = CODEX_PRICES[model.slice(CODEX_PREFIX.length)] ?? given;
+  const name = model.slice(CODEX_PREFIX.length), p = Object.hasOwn(CODEX_PRICES, name) ? CODEX_PRICES[name] : given;
   if (!p) throw new Error(`No list price for ${model}: add --codex-price input,cached,output (dollars per million tokens)`);
   return (p[0] * u.input + p[1] * u.cacheRead + p[2] * u.output) * 1e-6;
 }
@@ -256,6 +256,13 @@ function keepLogin() {
   } catch { /* another lab's call is doing the same */ }
 }
 
+/** What a Codex lab's process may see of this machine's environment: where programs and temporary files are, and
+ *  the clean Codex home. Nothing else: the harness's own environment can hold keys (.env is loaded into it). */
+const labEnv = (codexHomeDir: string): NodeJS.ProcessEnv => ({
+  ...Object.fromEntries(['PATH', 'HOME', 'TMPDIR', 'LANG', 'LC_ALL', 'USER', 'LOGNAME', 'SHELL', 'TERM', 'HTTPS_PROXY', 'HTTP_PROXY', 'NO_PROXY', 'https_proxy', 'http_proxy', 'no_proxy', 'SSL_CERT_FILE'].flatMap((k) => (process.env[k] !== undefined ? [[k, process.env[k]]] : []))),
+  CODEX_HOME: codexHomeDir,
+});
+
 export function codexChat(model: string, effort: 'low' | 'medium' | 'high'): Chat {
   return (system, messages) => new Promise((resolve, reject) => {
     const cwd = mkdtempSync(join(tmpdir(), 'oso-codex-'));
@@ -266,7 +273,7 @@ export function codexChat(model: string, effort: 'low' | 'medium' | 'high'): Cha
       '-c', 'web_search="disabled"', '-c', `model_reasoning_effort="${effort}"`, '-',
     ];
     const home = labCodexHome();
-    const child = execFile('codex', args, { cwd, timeout: 20 * 60_000, maxBuffer: 8 * 1024 * 1024, env: { ...process.env, CODEX_HOME: home.dir } }, (err, stdout, stderr) => {
+    const child = execFile('codex', args, { cwd, timeout: 20 * 60_000, maxBuffer: 8 * 1024 * 1024, env: labEnv(home.dir) }, (err, stdout, stderr) => {
       rmSync(cwd, { recursive: true, force: true });
       keepLogin();
       if (err) return reject(new Error(`Codex CLI: ${(stderr || stdout || err.message).trim().slice(-400)}`));
@@ -282,6 +289,7 @@ export function codexChat(model: string, effort: 'low' | 'medium' | 'high'): Cha
           throw new Error('missing reply or token counts');
         }
         const cacheRead = usage.cached_input_tokens ?? 0;
+        if (!Number.isFinite(cacheRead) || cacheRead < 0 || cacheRead > usage.input_tokens || usage.input_tokens < 0 || usage.output_tokens < 0) throw new Error('token counts that cannot be right');
         resolve({ text: reply, content: reply, stop: 'stop',
           usage: { input: usage.input_tokens - cacheRead, output: usage.output_tokens, cacheRead, cacheWrite: 0, provider: 'codex-cli' } });
       } catch (e) {

@@ -36,7 +36,7 @@ export interface Entry {
 }
 export interface PlanStep { id: string; plain: string; statement: string; after?: string[] }
 export interface Submission { kind: 'lemma' | 'target' | 'plan'; target?: string; statement?: string; proof: string; open?: string[]; note?: string; about?: string; steps?: PlanStep[]; /** A plan for a posted step of `target` (its id), not for the target itself. */ step?: string; /** Which list the step is in, when several lists for the target have a step of that id: a plan's library id ("L36"), or "posted" for the maintainers' list. */ of?: string }
-export interface Verdict { file: string; ok: boolean; errors: string[]; uses: string[]; submission: Submission | null }
+export interface Verdict { file: string; ok: boolean; errors: string[]; uses: string[]; submission: Submission | null; /** The statement Lean checked and the library is to store (a lemma's own; a plan's, built from its steps and what it is for). */ stated?: string }
 
 const read = <T>(f: string, empty: T): T => (existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : empty);
 const write = (f: string, d: unknown) => { mkdirSync(STATE, { recursive: true }); writeFileSync(f, JSON.stringify(d, null, 1) + '\n'); };
@@ -174,7 +174,7 @@ function checkText(sub: Submission, lib: Entry[], target: Target | undefined, pa
     `theorem OSO.attempt ${sig}`,
   ];
   const stored = sub.kind === 'lemma' ? sub.statement! : sub.kind === 'plan' ? sig : null;
-  const same = stored !== null ? ['', asAxiom({ name: 'OSO.stored', open: opens, statement: stored }), 'example : type_of% @OSO.attempt = type_of% @OSO.stored := rfl', ''] : [''];
+  const same = stored !== null ? ['', asAxiom({ name: 'OSO.stored', open: opens, statement: stored }), 'example : type_of% @OSO.attempt = type_of% @OSO.stored := by with_reducible rfl', ''] : [''];
   // A plan: after the proof, each step is written again exactly as the board will post it (an axiom, read on its own),
   // and so is what the plan is for (the target, or the posted step in its own namespaces). The lemma Lean proved must
   // say exactly "these posted steps give that": inside the lemma a step's id could otherwise hide a real name that a
@@ -238,7 +238,7 @@ export async function checkOne(file: string, before?: Entry[]): Promise<Verdict>
   const other = (axioms ?? []).filter((a) => !names.has(a) && !STANDARD_AXIOMS.includes(a));
   if (!errors.length && axioms === null) errors.push(`Lean did not accept the proof:\n${c.out.trim().slice(0, 2000)}`);
   if (other.length) errors.push(other.includes('sorryAx') ? 'the proof is incomplete (Lean reports `sorry`)' : `the proof depends on ${other.join(', ')}, which is not allowed`);
-  return { file, ok: errors.length === 0, errors, uses: lib.filter((e) => uses.includes(e.name)).map((e) => e.id), submission: sub };
+  return { file, ok: errors.length === 0, errors, uses: lib.filter((e) => uses.includes(e.name)).map((e) => e.id), submission: sub, ...(mine !== null ? { stated: mine } : {}) };
 }
 
 /** Everyone's credit: each target's bounty, paid once, flowing back through the library under α. */
@@ -335,6 +335,9 @@ if (cmd === 'board') {
     const t = s && s.kind !== 'lemma' ? board().find((x) => x.id === s.target) : undefined;
     // What the library stores: a lemma's statement as sent; a plan as the lemma "these steps prove the target".
     const stated = !v.ok || !s ? null : s.kind === 'lemma' ? s.statement ?? '' : s.kind === 'plan' ? planStatement(s.steps!, t!, parentStep(s, lib)) : null;
+    // Apply builds a plan's statement again, from the board as it is now. If that is not the statement the check
+    // job checked (the list its step is in changed meanwhile), nothing is stored: the lab sends it again.
+    if (stated !== null && s!.kind === 'plan' && v.stated !== stated) { v.ok = false; v.errors = ['the board changed between the check and the record: send the plan again']; }
     const copy = stated !== null ? lib.find((e) => e.kind === 'lemma' && sameStatement(e, { statement: stated, open: (s!.open ?? []).filter((o) => IDENT.test(o)) })) : undefined;
     if (copy) { v.ok = false; v.errors = [s!.kind === 'plan' ? `this plan is already in the library as ${copy.name}` : `this lemma is already in the library as ${copy.name}: cite it instead`]; }
     let id: string | null = null;
