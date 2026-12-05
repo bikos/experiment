@@ -1,0 +1,52 @@
+{
+ "id": "qrm3-sol-1b",
+ "kind": "race",
+ "date": "2026-12-04",
+ "title": "Quadratic reciprocity with GPT-6.2 Sol labs, carried on after the Codex usage limit (qrm3-sol-1 from round 10): shared library against OSO α 0.2, 4 labs, $5 of work each, one run each (Dec 4)",
+ "ranAt": "2026-12-04T19:57:40.418Z",
+ "design": {
+  "question": "For the same agents, checker and money, does a community prove more targets when value flows back (OSO) than when results are only shared, or kept private until a target is proved?",
+  "compare": "Shared library, OSO, α 0.2",
+  "fixed": "the same 4 agents (the single agent: the first, with all the money), $20.00 in all, Lean checks every proof",
+  "measure": "targets proved by the end of a run, of 14; money to reach 2 targets is shown beside it",
+  "better": "higher",
+  "runs": "1 run per setup, not paired"
+ },
+ "answer": "Four labs sharing a library proved quadratic reciprocity itself: all 13 milestones by round 7 ($2.68 of work) and the theorem in round 13, for $6.03 of the $20. One such lab alone could not for $5 (test-qr-sol-cal). After the milestones the four labs each proved a different lemma a round for three rounds, including the lattice-point count that had stopped the single lab, and three of them then proved the theorem in the same round. The OSO half is not finished: it proved the 13 milestones by round 8 ($3.23), tried the theorem five times without success, and was cut off at round 17 by the Codex login's usage limit with $9.22 of $20 spent. The limit stopped both halves at round 9 and the OSO half again at round 17. One run each and one half cut short: nothing here compares the two setups. Looked at afterwards: about half of all target turns re-proved a milestone another lab proved in the same round.",
+ "table": [
+  {
+   "society": "Shared library",
+   "OSO parameters": "public at once · α 1 · m 0 · m_bit 0 · f 0",
+   "targets proved": "14.00 ± 0.00 of 14",
+   "money to 2 targets": "$0.79 (1 of 1 got there)",
+   "spent": "$6.03",
+   "lemmas proved": "18.00",
+   "built on another lab": "22.00",
+   "lemmas proved twice": "0.00",
+   "targets proved twice": "17.00",
+   "turns lost to errors": "2.00"
+  },
+  {
+   "society": "OSO, α 0.2",
+   "OSO parameters": "public at once · α 0.2 · m 0 · m_bit 0 · f 0",
+   "targets proved": "13.00 ± 0.00 of 14",
+   "money to 2 targets": "$0.70 (1 of 1 got there)",
+   "spent": "$9.22",
+   "lemmas proved": "17.00",
+   "built on another lab": "19.00",
+   "lemmas proved twice": "0.00",
+   "targets proved twice": "19.00",
+   "turns lost to errors": "6.00"
+  }
+ ],
+ "caveats": [
+  "Labs could not stop early: each worked until its money or the rounds ran out, so setups are compared at the same money spent.",
+  "Rewards differ from the current simulation model: the knowledge reward is off (the simulation pays 1 per new bit since v5): Lean has no agreed measure of a result's new knowledge yet, see docs/design.md; value flowing back is split by the lines each parent saves (its own proof's length in symbols), a stand-in for the work it saves (1/p) in the simulation.",
+  "Table values are mean ± standard deviation over runs. Above: means with 95% ranges (Student t), and differences between setups with their 95% ranges; runs are not paired.",
+  "Some runs stopped early (out of credit); their money counts as spent up to the stop."
+ ],
+ "cost": "$15.25 as charged",
+ "page": "results/community/qrm3-sol-1b/summary.md",
+ "chart": "results/community/qrm3-sol-1b/figures/progress.svg",
+ "numbers": "One run each, no verdict yet. OSO, α 0.2 proved 13.00 targets of 14 a run; Shared library 14.00. Difference: -1.00."
+}
