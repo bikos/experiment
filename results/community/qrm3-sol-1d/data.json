@@ -1,0 +1,64 @@
+{
+ "id": "qrm3-sol-1d",
+ "k": 2,
+ "counted": [
+  "M1",
+  "M2",
+  "M3",
+  "M4",
+  "M5",
+  "M8",
+  "M6",
+  "M7",
+  "M9",
+  "M10",
+  "M11",
+  "M12",
+  "M13",
+  "Q1"
+ ],
+ "runs": [
+  {
+   "society": "oso-0.2",
+   "rep": 1,
+   "runId": "qrm3-sol-1d-r1-oso-0.2",
+   "stats": {
+    "rules": "oso",
+    "targetsSolved": 13,
+    "countedSolved": 13,
+    "counted": 14,
+    "conjecturesProved": 0,
+    "sharedAtOnce": 1,
+    "sharedOfChosen": null,
+    "chosen": 0,
+    "chosenShared": 0,
+    "noChoice": 0,
+    "lemmaSize": 1229.7058823529412,
+    "citedLater": 10,
+    "builtOnOthers": 19,
+    "deepestTarget": 13,
+    "value": 29888,
+    "spent": 20.194958000000003,
+    "budget": 20,
+    "actions": 110,
+    "lemmasAccepted": 17,
+    "lemmasDuplicate": 0,
+    "targetsDuplicate": 19,
+    "replies": 240,
+    "repliesCutOff": 0,
+    "errors": 10,
+    "trivial": 0,
+    "failed": 51,
+    "plansUnusable": 0,
+    "published": 30,
+    "neverPublished": 19,
+    "earnings": [
+     1607.2834420813429,
+     20464.116415421424,
+     7816.600142497235,
+     0
+    ]
+   }
+  }
+ ]
+}
