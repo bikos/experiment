@@ -205,18 +205,22 @@ const snapshot = {
     const upTo = Math.max(0, ...started.map((r) => r.spent)) * (1 + 1e-9);
     // The grid, then one last point at the setup's own spend, so a proof just before the line ends still shows.
     const own = upTo / (1 + 1e-9);
+    // The mean at money m is over the runs that have got that far (spent m, or ended early with every target proved): a run that has only just
+    // begun, or that a usage limit stopped, must not count, at its first few steps, for every amount of money it has not yet spent.
+    const reached = (m: number) => { const got = started.filter((r) => r.spent >= m * (1 - 1e-9) || r.targets.length >= tasks.length); return got.length ? got : started; };
+    const meanAt = (pick: (r: (typeof started)[number]) => [number, number][]) => (m: number) => { const rs = reached(m); return rs.reduce((a, r) => a + at(pick(r), m), 0) / rs.length; };
     const grid = (f: (m: number) => number) => [...Array.from({ length: GRID + 1 }, (_, g) => reach * g / GRID).filter((m, g) => g === 0 || m < own), ...(own > 0 ? [own] : [])].map((m) => [m, f(m)]);
     return {
       key: s.key, label: s.label, params: s.params, from: s.from, earlier: s.earlier, lemmaPay: s.lemmaPay,
       // Mean coordination cost a run, paid by the harness (0 when coordination was not free).
       coord: started.length ? started.reduce((a, r) => a + (r.coord ?? 0), 0) / started.length : 0,
       runs: { done: s.reps.filter((r) => r.status === 'done').length, running: s.reps.filter((r) => r.status === 'running').length, total: s.repeats },
-      // Line graph: mean over started runs of targets proved for the money spent, money as a share of a run's money.
-      curve: started.length ? grid((m) => started.reduce((a, r) => a + at(r.steps, m), 0) / started.length) : [],
+      // Line graph: mean, over the runs that have got that far, of targets proved for the money spent, money as a share of a run's money.
+      curve: started.length ? grid(meanAt((r) => r.steps)) : [],
       // The same for new lemmas: the page shows it when a run has one target, so the climb toward it shows.
-      lemmaCurve: started.length ? grid((m) => started.reduce((a, r) => a + at(r.lsteps, m), 0) / started.length) : [],
+      lemmaCurve: started.length ? grid(meanAt((r) => r.lsteps)) : [],
       // Coding: the targets' hidden tests passed (best try of each target, summed), the same way.
-      testCurve: started.length ? grid((m) => started.reduce((a, r) => a + at(r.tests ?? [], m), 0) / started.length) : [],
+      testCurve: started.length ? grid(meanAt((r) => r.tests ?? [])) : [],
       // How many runs proved each target.
       proved: Object.fromEntries(tasks.map((t) => [t.publicId, s.reps.filter((r) => r.targets.includes(t.publicId)).length])),
       // The library one run built (the first started run of this setup), for the page's graph of it.
