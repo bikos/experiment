@@ -1,0 +1,52 @@
+{
+ "id": "qrm3-fixed-1",
+ "kind": "race",
+ "date": "2026-12-05",
+ "title": "Quadratic reciprocity, 13 milestones, fixed budgets: shared library against OSO α 0.2, 4 Claude Haiku labs, five runs each (Dec 4)",
+ "ranAt": "2026-12-04T19:56:57.519Z",
+ "design": {
+  "question": "For the same agents, checker and money, does a community prove more targets when value flows back (OSO) than when results are only shared, or kept private until a target is proved?",
+  "compare": "Shared library, OSO, α 0.2",
+  "fixed": "the same 4 agents (the single agent: the first, with all the money), $4.00 in all, Lean checks every proof",
+  "measure": "targets proved by the end of a run, of 14; money to reach 2 targets is shown beside it",
+  "better": "higher",
+  "runs": "5 runs per setup, not paired"
+ },
+ "answer": "Stopped part way: repeats 3 to 5 hit the Claude Code usage limit. Carried on and completed as qrm3-fixed-1b: see there.",
+ "table": [
+  {
+   "society": "Shared library",
+   "OSO parameters": "public at once · α 1 · m 0 · m_bit 0 · f 0",
+   "targets proved": "10.20 ± 5.72 of 14",
+   "money to 2 targets": "$0.84 (4 of 5 got there)",
+   "spent": "$3.03",
+   "lemmas proved": "185.20",
+   "built on another lab": "120.80",
+   "lemmas proved twice": "39.00",
+   "targets proved twice": "12.60",
+   "turns lost to errors": "2.40"
+  },
+  {
+   "society": "OSO, α 0.2",
+   "OSO parameters": "public at once · α 0.2 · m 0 · m_bit 0 · f 0",
+   "targets proved": "9.80 ± 5.50 of 14",
+   "money to 2 targets": "$0.85 (4 of 5 got there)",
+   "spent": "$3.05",
+   "lemmas proved": "217.00",
+   "built on another lab": "128.60",
+   "lemmas proved twice": "34.80",
+   "targets proved twice": "16.00",
+   "turns lost to errors": "1.20"
+  }
+ ],
+ "caveats": [
+  "Labs could not stop early: each worked until its money or the rounds ran out, so setups are compared at the same money spent.",
+  "Rewards differ from the current simulation model: the knowledge reward is off (the simulation pays 1 per new bit since v5): Lean has no agreed measure of a result's new knowledge yet, see docs/design.md; value flowing back is split by the lines each parent saves (its own proof's length in symbols), a stand-in for the work it saves (1/p) in the simulation.",
+  "Table values are mean ± standard deviation over runs. Above: means with 95% ranges (Student t), and differences between setups with their 95% ranges; runs are not paired.",
+  "Some runs stopped early (usage limit (You've hit your 5-hour limit · resets 4:50pm (America/Los_Angeles)); carry on with --continue after it resets); their money counts as spent up to the stop."
+ ],
+ "cost": "$30.41 as charged",
+ "page": "results/community/qrm3-fixed-1/summary.md",
+ "chart": "results/community/qrm3-fixed-1/figures/progress.svg",
+ "numbers": "OSO, α 0.2 proved 9.80 (95% range 2.97 to 16.63) targets of 14 a run; Shared library 10.20 (95% range 3.09 to 17.31). Difference: -0.40 (95% range -10.26 to 9.46)."
+}
