@@ -3,8 +3,8 @@
 // proof, with a few repair turns on Lean's error messages").
 import Anthropic from '@anthropic-ai/sdk';
 import { execFile, spawn } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { copyFileSync, existsSync, lstatSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { check, type CheckOptions, type CheckResult } from './checker.ts';
 import { definitions, opened, type Task } from './tasks.ts';
@@ -223,23 +223,59 @@ export function codexPrice(model: string, u: Usage, given?: [number, number, num
   return (p[0] * u.input + p[1] * u.cacheRead + p[2] * u.output) * 1e-6;
 }
 
+/** Features of the Codex CLI a lab must not have: commands, sub-agents, apps and connectors, browsing, images, the
+ *  user's plugins, hooks, goals and skills. Some tools cannot be switched off (codex-cli 0.167 still lists `exec` and
+ *  the collaboration tools), so a turn that does anything but answer is also refused below. */
+const CODEX_OFF = ['shell_tool', 'unified_exec', 'unified_exec_tty', 'plugins', 'hooks', 'apps', 'browser_use', 'browser_use_external', 'computer_use',
+  'multi_agent', 'image_generation', 'goals', 'view_image', 'sleep_tool', 'skill_search', 'tool_suggest', 'in_app_browser', 'code_mode_host',
+  'remote_plugin', 'plugin_discovery_prefetch', 'worktrees'];
+
+/**
+ * A Codex home for labs that holds the login and nothing else. In the user's own home (~/.codex) the CLI reads
+ * AGENTS.md (the user's standing instructions), memories, apps and plugins, and `--ignore-user-config` skips only
+ * config.toml: until 2026-12-04 every Codex lab was sent the user's AGENTS.md. The login is a link to the real
+ * auth.json; if the CLI replaces the link with a new file (a refreshed login), it is copied back so the user's own
+ * Codex stays logged in.
+ */
+let codexHome: { dir: string; real: string } | undefined;
+function labCodexHome() {
+  if (!codexHome) {
+    const real = join(process.env.CODEX_HOME ?? join(homedir(), '.codex'), 'auth.json');
+    if (!existsSync(real)) throw new Error('Codex CLI: not logged in (run `codex login`)');
+    const dir = mkdtempSync(join(tmpdir(), 'oso-codex-home-'));
+    symlinkSync(real, join(dir, 'auth.json'));
+    codexHome = { dir, real };
+  }
+  return codexHome;
+}
+function keepLogin() {
+  if (!codexHome) return;
+  const link = join(codexHome.dir, 'auth.json');
+  try {
+    if (existsSync(link) && !lstatSync(link).isSymbolicLink()) { copyFileSync(link, codexHome.real); rmSync(link); symlinkSync(codexHome.real, link); }
+  } catch { /* another lab's call is doing the same */ }
+}
+
 export function codexChat(model: string, effort: 'low' | 'medium' | 'high'): Chat {
   return (system, messages) => new Promise((resolve, reject) => {
     const cwd = mkdtempSync(join(tmpdir(), 'oso-codex-'));
     const args = [
       '-a', 'never', 'exec', '--json', '--ephemeral', '--ignore-user-config', '--ignore-rules',
       '--skip-git-repo-check', '-s', 'read-only', '-m', model.slice(CODEX_PREFIX.length),
-      '--disable', 'shell_tool', '--disable', 'unified_exec', '--disable', 'plugins', '--disable', 'hooks',
+      ...CODEX_OFF.flatMap((feature) => ['--disable', feature]),
       '-c', 'web_search="disabled"', '-c', `model_reasoning_effort="${effort}"`, '-',
     ];
-    const child = execFile('codex', args, { cwd, timeout: 20 * 60_000, maxBuffer: 8 * 1024 * 1024 }, (err, stdout, stderr) => {
+    const home = labCodexHome();
+    const child = execFile('codex', args, { cwd, timeout: 20 * 60_000, maxBuffer: 8 * 1024 * 1024, env: { ...process.env, CODEX_HOME: home.dir } }, (err, stdout, stderr) => {
       rmSync(cwd, { recursive: true, force: true });
+      keepLogin();
       if (err) return reject(new Error(`Codex CLI: ${(stderr || stdout || err.message).trim().slice(-400)}`));
       try {
         const events = stdout.trim().split('\n').map((line) => JSON.parse(line));
         const reply = events.findLast((event) => event.type === 'item.completed' && event.item?.type === 'agent_message')?.item.text;
         const usage = events.findLast((event) => event.type === 'turn.completed')?.usage;
-        if (events.some((event) => event.type === 'item.completed' && ['command_execution', 'file_change', 'mcp_tool_call', 'web_search'].includes(event.item?.type))) {
+        // Anything but an answer (a command, a file change, a tool or app call, a sub-agent) is a lab using a tool.
+        if (events.some((event) => event.type === 'item.completed' && !['agent_message', 'reasoning', 'error'].includes(event.item?.type))) {
           throw new Error('the lab used a tool');
         }
         if (typeof reply !== 'string' || !Number.isFinite(usage?.input_tokens) || !Number.isFinite(usage?.output_tokens)) {

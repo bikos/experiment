@@ -32,10 +32,10 @@ export interface Entry {
   prAt?: string | null;
   kind: 'lemma' | 'target'; target: string | null; statement: string; proof: string; open: string[]; uses: string[];
   /** A plan: this lemma says "if these steps hold, the target holds". Its steps are posted on the board. */
-  plan?: { target: string; /** Set when the plan breaks down a posted step of that target, not the target itself. */ step?: string; about: string; steps: PlanStep[] };
+  plan?: { target: string; /** Set when the plan breaks down a posted step of that target, not the target itself. */ step?: string; of?: string; about: string; steps: PlanStep[] };
 }
 export interface PlanStep { id: string; plain: string; statement: string; after?: string[] }
-export interface Submission { kind: 'lemma' | 'target' | 'plan'; target?: string; statement?: string; proof: string; open?: string[]; note?: string; about?: string; steps?: PlanStep[]; /** A plan for a posted step of `target` (its id), not for the target itself. */ step?: string }
+export interface Submission { kind: 'lemma' | 'target' | 'plan'; target?: string; statement?: string; proof: string; open?: string[]; note?: string; about?: string; steps?: PlanStep[]; /** A plan for a posted step of `target` (its id), not for the target itself. */ step?: string; /** Which list the step is in, when several lists for the target have a step of that id: a plan's library id ("L36"), or "posted" for the maintainers' list. */ of?: string }
 export interface Verdict { file: string; ok: boolean; errors: string[]; uses: string[]; submission: Submission | null }
 
 const read = <T>(f: string, empty: T): T => (existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : empty);
@@ -134,9 +134,9 @@ export function badPlan(sub: Submission): string[] {
 /** A posted step that a plan may break down: its statement and the namespaces it is read in. */
 export interface Parent { statement: string; open: string[] }
 /** The posted step a plan is for (the first list for the target that has a step of that id), if it names one. */
-export function parentStep(sub: Pick<Submission, 'target' | 'step'>, lib: Entry[]): Parent | undefined {
+export function parentStep(sub: Pick<Submission, 'target' | 'step' | 'of'>, lib: Entry[]): Parent | undefined {
   if (!sub.step) return undefined;
-  for (const l of [...stepLists(), ...planLists(lib)]) if (l.target === sub.target) { const st = l.steps.find((x) => x.id === sub.step); if (st) return { statement: st.statement, open: l.open }; }
+  for (const l of [...stepLists(), ...planLists(lib)]) if (l.target === sub.target && (sub.of === undefined || (l.plan ?? 'posted') === sub.of)) { const st = l.steps.find((x) => x.id === sub.step); if (st) return { statement: st.statement, open: l.open }; }
   return undefined;
 }
 /** A plan as the lemma the library stores: every step a hypothesis; the conclusion is the target, or for a plan
@@ -207,7 +207,8 @@ export async function checkOne(file: string, before?: Entry[]): Promise<Verdict>
   // step may take the name of one of its arguments.
   const parent = sub.kind === 'plan' && target ? parentStep(sub, lib) : undefined;
   if (sub.kind === 'plan' && sub.step !== undefined) {
-    if (!parent) errors.push(`no posted step ${JSON.stringify(sub.step)} for ${sub.target}; see "steps" in shared-run/state/summary.json`);
+    if (sub.of !== undefined && !(typeof sub.of === 'string' && /^(posted|L\d+)$/.test(sub.of))) errors.push('`of` names the list the step is in: a plan\'s library id such as "L36", or "posted"');
+    else if (!parent) errors.push(`no posted step ${JSON.stringify(sub.step)} for ${sub.target}${sub.of ? ` in ${sub.of}` : ''}; see "steps" in shared-run/state/summary.json`);
     else {
       if (lib.some((e) => e.kind === 'lemma' && sameStatement(e, parent))) errors.push(`step ${sub.step} is already proved: a plan for it is no longer needed`);
       const missing = parent.open.filter((o) => !(sub.open ?? []).includes(o));
@@ -282,7 +283,8 @@ function summarize() {
     // Posted step lists, then labs' plans. A plan with every step proved carries the proof that finishes its target.
     steps: ((all) => all.map((l) => {
       // What the plan is for: the target, or one posted step of it (found in another list for the same target).
-      const parent = l.step ? all.filter((x) => x !== l && x.target === l.target).flatMap((x) => x.steps).find((st) => st.id === l.step) : undefined;
+      const of = l.plan ? lib.find((e) => e.id === l.plan)?.plan?.of : undefined;
+      const parent = l.step ? all.filter((x) => x !== l && x.target === l.target && (of === undefined || (x.plan ?? 'posted') === of)).flatMap((x) => x.steps).find((st) => st.id === l.step) : undefined;
       const done = l.step ? !!parent?.provedBy : lib.some((e) => e.kind === 'target' && e.target === l.target);
       const finish = l.plan && !done && (!l.step || parent) ? finishProof(l, lib) : null;
       return finish ? { ...l, finish, ...(parent ? { finishAs: { statement: parent.statement, open: parent.open } } : {}) } : l;
@@ -340,7 +342,7 @@ if (cmd === 'board') {
       id = `L${lib.length + 1}`;
       lib.push({ id, name: `OSO.${id}`, lab, pr: pr || null, at, prAt, kind: s.kind === 'target' ? 'target' : 'lemma', target: s.kind === 'target' ? s.target! : null,
         statement: s.kind === 'target' ? `: type_of% @${t!.name}` : stated!, proof: s.proof, open: (s.open ?? []).filter((o) => IDENT.test(o)), uses: v.uses,
-        ...(s.kind === 'plan' ? { plan: { target: s.target!, ...(s.step !== undefined ? { step: s.step } : {}), about: s.about!, steps: s.steps!.map((st) => ({ id: st.id, plain: st.plain, statement: st.statement, after: st.after ?? [] })) } } : {}) });
+        ...(s.kind === 'plan' ? { plan: { target: s.target!, ...(s.step !== undefined ? { step: s.step } : {}), ...(s.step !== undefined && typeof s.of === 'string' ? { of: s.of } : {}), about: s.about!, steps: s.steps!.map((st) => ({ id: st.id, plain: st.plain, statement: st.statement, after: st.after ?? [] })) } } : {}) });
     }
     log.push({ at, lab, pr, ok: v.ok, kind: s?.kind ?? '?', target: s?.target ?? null, id, errors: v.errors.slice(0, 3).map((e) => e.slice(0, 300)) });
   }
@@ -356,12 +358,12 @@ if (cmd === 'board') {
   let bad = 0;
   for (const [i, e] of lib.entries()) {
     const f = join(tmp, `${e.id}.json`);
-    writeFileSync(f, JSON.stringify(e.kind === 'target' ? { kind: 'target', target: e.target, proof: e.proof, open: e.open } : e.plan ? { kind: 'plan', target: e.plan.target, ...(e.plan.step ? { step: e.plan.step } : {}), about: e.plan.about, steps: e.plan.steps, proof: e.proof, open: e.open } : { kind: 'lemma', statement: e.statement, proof: e.proof, open: e.open }));
+    writeFileSync(f, JSON.stringify(e.kind === 'target' ? { kind: 'target', target: e.target, proof: e.proof, open: e.open } : e.plan ? { kind: 'plan', target: e.plan.target, ...(e.plan.step ? { step: e.plan.step } : {}), ...(e.plan.of ? { of: e.plan.of } : {}), about: e.plan.about, steps: e.plan.steps, proof: e.proof, open: e.open } : { kind: 'lemma', statement: e.statement, proof: e.proof, open: e.open }));
     const v = await checkOne(f, lib.slice(0, i));
     const usesOk = [...v.uses].sort().join() === [...e.uses].sort().join();
     // A plan's stored statement is built from its steps: it must still be what they give (later proofs rely on it).
     const t = e.plan ? board().find((x) => x.id === e.plan!.target) : undefined;
-    if (e.plan && v.ok && !(t && planStatement(e.plan.steps, t, parentStep({ target: e.plan.target, step: e.plan.step }, lib.slice(0, i))) === e.statement)) { v.ok = false; v.errors = ['the stored statement is not the one its steps give']; }
+    if (e.plan && v.ok && !(t && planStatement(e.plan.steps, t, parentStep({ target: e.plan.target, step: e.plan.step, of: e.plan.of }, lib.slice(0, i))) === e.statement)) { v.ok = false; v.errors = ['the stored statement is not the one its steps give']; }
     if (!v.ok || !usesOk) bad++;
     console.log(`${v.ok && usesOk ? 'OK  ' : 'BAD '} ${e.id} (${e.lab}, #${e.pr})${v.ok ? (usesOk ? '' : `: uses ${v.uses.join(', ')}, recorded ${e.uses.join(', ')}`) : ': ' + v.errors.join(' / ').slice(0, 300)}`);
   }

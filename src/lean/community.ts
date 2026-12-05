@@ -255,6 +255,8 @@ export interface Payout { round: number; lab: number; result: string; amount: nu
 /** Why a failed model call ends the run, or null if the run should go on. Out of credit, or the Claude
  *  subscription's usage limit (code-db-haiku-2: all 15 runs spent rounds 35 to 300 on such turns): no later call
  *  can succeed until someone acts, and `--continue` carries a stopped run on. */
+/** `stopsRun`, worded for this run: a run where money follows earnings cannot be carried on (its funding state is not saved). */
+const stopReason = (message: string, opts: Pick<CommunityOptions, 'follow'>) => { const why = stopsRun(message); return why && opts.follow !== undefined ? why.replace('carry on with --continue after it resets', 'this run cannot be carried on (money follows earnings): run this repeat again after it resets') : why; };
 export const stopsRun = (message: string): string | null =>
   // The usage limit first: the Codex login's message also offers to "purchase more credits".
   /hit your .{0,40}limit|usage limit reached|rate limit reached/i.test(message) ? `usage limit (${(/You.ve hit your[^"]*/.exec(message)?.[0] ?? message.replace(/^(Claude Code|Codex CLI): /, '')).slice(0, 260)}); carry on with --continue after it resets`
@@ -913,7 +915,7 @@ export async function runCommunity(opts: CommunityOptions, chatFor: (com: Commun
       if (com.active(0)) await com.plan(round, chats[0], (u) => price(opts.agents[0], u), (a) => appendFileSync(file, JSON.stringify(a) + '\n')).catch((e) => {
         const msg = (e as Error).message;
         log(`  round ${round} · planner: error ${msg}`);
-        stopped = stopsRun(msg) ?? stopped;
+        stopped = stopReason(msg, opts) ?? stopped;
       });
       if (stopped) break;
       const last = com.actions.at(-1);
@@ -940,7 +942,7 @@ export async function runCommunity(opts: CommunityOptions, chatFor: (com: Commun
       appendFileSync(file, JSON.stringify(a) + '\n');
       // Out of credit, or the Claude subscription's usage limit: every later call fails too, so the run would only
       // look like labs giving up, and would use up its rounds on turns that never happened.
-      stopped = stopsRun(msg) ?? stopped;
+      stopped = stopReason(msg, opts) ?? stopped;
     })));
     com.settle(before);
   }
