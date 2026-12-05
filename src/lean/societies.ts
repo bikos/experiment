@@ -32,6 +32,7 @@ export const SOCIETIES: Record<string, Society> = {
   'shared-prove': { name: 'Shared library, told to prove', rules: 'shared', aim: 'prove', colour: '#a3a19a', slot: 3, dash: '6 4' },
   'oso-0.2-hidden': { name: 'OSO, α 0.2, earnings hidden', rules: 'oso', alpha: 0.2, hidden: true, colour: '#c4501f', slot: 2, dash: '6 4' },
   // B3: earnings buy compute. Half of each round's money split equally, half by recent earnings (f 0.5).
+  'traditional-follow': { name: 'Traditional, money follows earnings', rules: 'traditional', follow: 0.5, colour: '#1f5aa3', slot: 1, dash: '2 3' },
   'shared-follow': { name: 'Shared library, money follows earnings', rules: 'shared', follow: 0.5, colour: '#8f8d86', slot: 3, dash: '2 3' },
   'oso-0.2-follow': { name: 'OSO, α 0.2, money follows earnings', rules: 'oso', alpha: 0.2, follow: 0.5, colour: '#a8401a', slot: 2, dash: '2 3' },
   // Labs choose what to publish (roadmap M3); knowledge reward by proof size. α 1: nothing flows back.
