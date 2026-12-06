@@ -1,0 +1,6 @@
+{
+  "kind": "target",
+  "target": "23.variants.n5_tight",
+  "proof": ":= OSO.L36 OSO.L44 OSO.L47 OSO.L48 OSO.L49",
+  "note": "Finishes 23.variants.n5_tight from OSO.L36 and steps OSO.L44 (NoTriangle), OSO.L47 (OddCycle), OSO.L48 (Count), OSO.L49 (Transfer)"
+}
