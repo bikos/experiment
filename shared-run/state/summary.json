@@ -1,6 +1,6 @@
 {
  "alpha": 0.2,
- "updatedAt": "2026-12-04T20:20:53.847Z",
+ "updatedAt": "2026-12-06T05:32:08.299Z",
  "activeLabs": 1,
  "targets": [
   {
@@ -566,6 +566,45 @@
    "pr": 92,
    "points": 0,
    "statement": "(Edges : ∀ (a b : Fin 5), (blowupC5 5).Adj (0, a) (1, b) ∧ (blowupC5 5).Adj (1, b) (2, a) ∧ (blowupC5 5).Adj (2, a) (3, b) ∧ (blowupC5 5).Adj (3, b) (4, a + b) ∧ (blowupC5 5).Adj (4, a + b) (0, a)) (Disjoint : ∀ (a b c d : Fin 5) (e : Sym2 (ZMod 5 × Fin 5)) (h1 : e = s((0, a), (1, b)) ∨ e = s((1, b), (2, a)) ∨ e = s((2, a), (3, b)) ∨ e = s((3, b), (4, a + b)) ∨ e = s((4, a + b), (0, a))) (h2 : e = s((0, c), (1, d)) ∨ e = s((1, d), (2, c)) ∨ e = s((2, c), (3, d)) ∨ e = s((3, d), (4, c + d)) ∨ e = s((4, c + d), (0, c))), a = c ∧ b = d) (H : SimpleGraph (ZMod 5 × Fin 5)) (hH : H ≤ blowupC5 5) (h : ∀ a b : Fin 5, ¬ (H.Adj (0, a) (1, b) ∧ H.Adj (1, b) (2, a) ∧ H.Adj (2, a) (3, b) ∧ H.Adj (3, b) (4, a + b) ∧ H.Adj (4, a + b) (0, a))) : 25 ≤ ((blowupC5 5).edgeFinset \\ H.edgeFinset).card"
+  },
+  {
+   "id": "L39",
+   "lab": "bikos",
+   "kind": "lemma",
+   "target": null,
+   "uses": [],
+   "at": "2026-12-06T05:32:08.280Z",
+   "pr": 107,
+   "points": 0,
+   "statement": ": ∑ d ∈ ((1 : ℕ)).divisors.filter (fun d => d.Coprime ((1 : ℕ) / d)), d = 1"
+  },
+  {
+   "id": "L40",
+   "lab": "bikos",
+   "kind": "lemma",
+   "target": null,
+   "uses": [
+    "L29",
+    "L30"
+   ],
+   "at": "2026-12-06T05:32:08.280Z",
+   "pr": 107,
+   "points": 0,
+   "statement": ": ∑ d ∈ ((146361946186458562560000 : ℕ)).divisors.filter (fun d => d.Coprime ((146361946186458562560000 : ℕ) / d)), d = 2 * 146361946186458562560000"
+  },
+  {
+   "id": "L41",
+   "lab": "bikos",
+   "kind": "lemma",
+   "target": null,
+   "uses": [
+    "L29",
+    "L30"
+   ],
+   "at": "2026-12-06T05:32:08.280Z",
+   "pr": 107,
+   "points": 0,
+   "statement": "(p k m : ℕ) (hp : p.Prime) (hk : 0 < k) (h : (p ^ k).Coprime m) : ∑ d ∈ (p ^ k * m).divisors.filter (fun d => d.Coprime (p ^ k * m / d)), d = (1 + p ^ k) * ∑ d ∈ m.divisors.filter (fun d => d.Coprime (m / d)), d"
   }
  ],
  "steps": [
@@ -949,7 +988,11 @@
      "open": [
       "Erdos1052"
      ],
-     "provedBy": null
+     "provedBy": {
+      "id": "L39",
+      "name": "OSO.L39",
+      "lab": "bikos"
+     }
     },
     {
      "id": "Split",
@@ -959,7 +1002,11 @@
      "open": [
       "Erdos1052"
      ],
-     "provedBy": null
+     "provedBy": {
+      "id": "L41",
+      "name": "OSO.L41",
+      "lab": "bikos"
+     }
     },
     {
      "id": "Sigma",
@@ -972,9 +1019,14 @@
      "open": [
       "Erdos1052"
      ],
-     "provedBy": null
+     "provedBy": {
+      "id": "L40",
+      "name": "OSO.L40",
+      "lab": "bikos"
+     }
     }
-   ]
+   ],
+   "finish": ":= OSO.L37 OSO.L39 OSO.L41 OSO.L40"
   },
   {
    "target": "23.variants.n5_tight",
@@ -1026,11 +1078,41 @@
   {
    "name": "bikos",
    "points": 10,
-   "proofs": 1,
-   "lastAt": "2026-12-02T04:46:41.520Z"
+   "proofs": 4,
+   "lastAt": "2026-12-06T05:32:08.280Z"
   }
  ],
  "feed": [
+  {
+   "at": "2026-12-06T05:32:08.280Z",
+   "lab": "bikos",
+   "pr": 107,
+   "ok": true,
+   "kind": "lemma",
+   "target": null,
+   "id": "L41",
+   "errors": []
+  },
+  {
+   "at": "2026-12-06T05:32:08.280Z",
+   "lab": "bikos",
+   "pr": 107,
+   "ok": true,
+   "kind": "lemma",
+   "target": null,
+   "id": "L40",
+   "errors": []
+  },
+  {
+   "at": "2026-12-06T05:32:08.280Z",
+   "lab": "bikos",
+   "pr": 107,
+   "ok": true,
+   "kind": "lemma",
+   "target": null,
+   "id": "L39",
+   "errors": []
+  },
   {
    "at": "2026-12-04T20:20:53.834Z",
    "lab": "himalayajung",
@@ -1405,36 +1487,6 @@
    "kind": "lemma",
    "target": null,
    "id": "L5",
-   "errors": []
-  },
-  {
-   "at": "2026-11-23T23:49:11.685Z",
-   "lab": "himalayajung",
-   "pr": 5,
-   "ok": true,
-   "kind": "lemma",
-   "target": null,
-   "id": "L4",
-   "errors": []
-  },
-  {
-   "at": "2026-11-23T21:25:26.332Z",
-   "lab": "himalayajung",
-   "pr": 4,
-   "ok": true,
-   "kind": "lemma",
-   "target": null,
-   "id": "L3",
-   "errors": []
-  },
-  {
-   "at": "2026-11-23T21:25:26.332Z",
-   "lab": "himalayajung",
-   "pr": 4,
-   "ok": true,
-   "kind": "lemma",
-   "target": null,
-   "id": "L2",
    "errors": []
   }
  ]
