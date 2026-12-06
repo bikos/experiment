@@ -796,5 +796,59 @@
    "Classical"
   ],
   "uses": []
+ },
+ {
+  "id": "L45",
+  "name": "OSO.L45",
+  "lab": "bikos",
+  "pr": 111,
+  "at": "2026-12-06T06:10:42.339Z",
+  "prAt": "2026-12-06T06:07:34Z",
+  "kind": "lemma",
+  "target": null,
+  "statement": "(a b c d : Fin 5) (e : Sym2 (ZMod 5 × Fin 5)) (h1 : e = s((0, a), (1, b)) ∨ e = s((1, b), (2, a)) ∨ e = s((2, a), (3, b)) ∨ e = s((3, b), (4, a + b)) ∨ e = s((4, a + b), (0, a))) (h2 : e = s((0, c), (1, d)) ∨ e = s((1, d), (2, c)) ∨ e = s((2, c), (3, d)) ∨ e = s((3, d), (4, c + d)) ∨ e = s((4, c + d), (0, c))) : a = c ∧ b = d",
+  "proof": ":= by\n  rcases h1 with rfl | rfl | rfl | rfl | rfl <;>\n  rcases h2 with h2 | h2 | h2 | h2 | h2 <;>\n  · rw [Sym2.eq_iff] at h2\n    rcases h2 with ⟨hl, hr⟩ | ⟨hl, hr⟩\n    · have hfl := congrArg Prod.fst hl\n      have hfr := congrArg Prod.fst hr\n      dsimp only at hfl hfr\n      first\n      | exact absurd hfl (by decide)\n      | exact absurd hfr (by decide)\n      | exact ⟨congrArg Prod.snd hl, congrArg Prod.snd hr⟩\n      | exact ⟨congrArg Prod.snd hr, congrArg Prod.snd hl⟩\n      | (have hb : b = d := congrArg Prod.snd hl\n         have had : a + b = c + d := congrArg Prod.snd hr\n         subst hb\n         exact ⟨add_right_cancel had, rfl⟩)\n      | (have had : a + b = c + d := congrArg Prod.snd hl\n         have ha : a = c := congrArg Prod.snd hr\n         subst ha\n         exact ⟨rfl, add_left_cancel had⟩)\n    · have hfl := congrArg Prod.fst hl\n      have hfr := congrArg Prod.fst hr\n      dsimp only at hfl hfr\n      first\n      | exact absurd hfl (by decide)\n      | exact absurd hfr (by decide)",
+  "open": [
+   "Erdos23",
+   "SimpleGraph",
+   "Classical"
+  ],
+  "uses": []
+ },
+ {
+  "id": "L46",
+  "name": "OSO.L46",
+  "lab": "bikos",
+  "pr": 111,
+  "at": "2026-12-06T06:10:42.339Z",
+  "prAt": "2026-12-06T06:07:34Z",
+  "kind": "lemma",
+  "target": null,
+  "statement": "(a b : Fin 5) : (blowupC5 5).Adj (0, a) (1, b) ∧ (blowupC5 5).Adj (1, b) (2, a) ∧ (blowupC5 5).Adj (2, a) (3, b) ∧ (blowupC5 5).Adj (3, b) (4, a + b) ∧ (blowupC5 5).Adj (4, a + b) (0, a)",
+  "proof": ":= by\n  have hadj : ∀ (i j : ZMod 5) (x y : Fin 5), i + 1 = j → i ≠ j → (blowupC5 5).Adj (i, x) (j, y) := by\n    intro i j x y hij hne\n    rw [blowupC5, SimpleGraph.fromRel_adj]\n    exact ⟨fun h => hne (congrArg Prod.fst h), by dsimp only; exact Or.inl (Or.inl hij)⟩\n  exact ⟨hadj 0 1 a b (by decide) (by decide),\n         hadj 1 2 b a (by decide) (by decide),\n         hadj 2 3 a b (by decide) (by decide),\n         hadj 3 4 b (a + b) (by decide) (by decide),\n         hadj 4 0 (a + b) a (by decide) (by decide)⟩",
+  "open": [
+   "Erdos23",
+   "SimpleGraph",
+   "Classical"
+  ],
+  "uses": []
+ },
+ {
+  "id": "L47",
+  "name": "OSO.L47",
+  "lab": "bikos",
+  "pr": 111,
+  "at": "2026-12-06T06:10:42.339Z",
+  "prAt": "2026-12-06T06:07:34Z",
+  "kind": "lemma",
+  "target": null,
+  "statement": "(H : SimpleGraph (ZMod 5 × Fin 5)) (hBip : H.IsBipartite) (a b : Fin 5) : ¬ (H.Adj (0, a) (1, b) ∧ H.Adj (1, b) (2, a) ∧ H.Adj (2, a) (3, b) ∧ H.Adj (3, b) (4, a + b) ∧ H.Adj (4, a + b) (0, a))",
+  "proof": ":= by\n  obtain ⟨c⟩ := hBip\n  rintro ⟨h1, h2, h3, h4, h5⟩\n  have v1 := Fin.val_ne_of_ne (c.valid h1)\n  have v2 := Fin.val_ne_of_ne (c.valid h2)\n  have v3 := Fin.val_ne_of_ne (c.valid h3)\n  have v4 := Fin.val_ne_of_ne (c.valid h4)\n  have v5 := Fin.val_ne_of_ne (c.valid h5)\n  have l0 := (c ((0 : ZMod 5), a)).isLt\n  have l1 := (c ((1 : ZMod 5), b)).isLt\n  have l2 := (c ((2 : ZMod 5), a)).isLt\n  have l3 := (c ((3 : ZMod 5), b)).isLt\n  have l4 := (c ((4 : ZMod 5), a + b)).isLt\n  omega",
+  "open": [
+   "Erdos23",
+   "SimpleGraph",
+   "Classical"
+  ],
+  "uses": []
  }
 ]

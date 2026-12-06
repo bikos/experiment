@@ -1,6 +1,6 @@
 {
  "alpha": 0.2,
- "updatedAt": "2026-12-06T05:54:51.463Z",
+ "updatedAt": "2026-12-06T06:10:42.354Z",
  "activeLabs": 1,
  "targets": [
   {
@@ -643,6 +643,39 @@
    "pr": 109,
    "points": 0,
    "statement": ": (blowupC5 5).CliqueFree 3"
+  },
+  {
+   "id": "L45",
+   "lab": "bikos",
+   "kind": "lemma",
+   "target": null,
+   "uses": [],
+   "at": "2026-12-06T06:10:42.339Z",
+   "pr": 111,
+   "points": 0,
+   "statement": "(a b c d : Fin 5) (e : Sym2 (ZMod 5 × Fin 5)) (h1 : e = s((0, a), (1, b)) ∨ e = s((1, b), (2, a)) ∨ e = s((2, a), (3, b)) ∨ e = s((3, b), (4, a + b)) ∨ e = s((4, a + b), (0, a))) (h2 : e = s((0, c), (1, d)) ∨ e = s((1, d), (2, c)) ∨ e = s((2, c), (3, d)) ∨ e = s((3, d), (4, c + d)) ∨ e = s((4, c + d), (0, c))) : a = c ∧ b = d"
+  },
+  {
+   "id": "L46",
+   "lab": "bikos",
+   "kind": "lemma",
+   "target": null,
+   "uses": [],
+   "at": "2026-12-06T06:10:42.339Z",
+   "pr": 111,
+   "points": 0,
+   "statement": "(a b : Fin 5) : (blowupC5 5).Adj (0, a) (1, b) ∧ (blowupC5 5).Adj (1, b) (2, a) ∧ (blowupC5 5).Adj (2, a) (3, b) ∧ (blowupC5 5).Adj (3, b) (4, a + b) ∧ (blowupC5 5).Adj (4, a + b) (0, a)"
+  },
+  {
+   "id": "L47",
+   "lab": "bikos",
+   "kind": "lemma",
+   "target": null,
+   "uses": [],
+   "at": "2026-12-06T06:10:42.339Z",
+   "pr": 111,
+   "points": 0,
+   "statement": "(H : SimpleGraph (ZMod 5 × Fin 5)) (hBip : H.IsBipartite) (a b : Fin 5) : ¬ (H.Adj (0, a) (1, b) ∧ H.Adj (1, b) (2, a) ∧ H.Adj (2, a) (3, b) ∧ H.Adj (3, b) (4, a + b) ∧ H.Adj (4, a + b) (0, a))"
   }
  ],
  "steps": [
@@ -984,7 +1017,11 @@
       "SimpleGraph",
       "Classical"
      ],
-     "provedBy": null
+     "provedBy": {
+      "id": "L47",
+      "name": "OSO.L47",
+      "lab": "bikos"
+     }
     },
     {
      "id": "Count",
@@ -1092,7 +1129,11 @@
       "SimpleGraph",
       "Classical"
      ],
-     "provedBy": null
+     "provedBy": {
+      "id": "L46",
+      "name": "OSO.L46",
+      "lab": "bikos"
+     }
     },
     {
      "id": "Disjoint",
@@ -1104,9 +1145,22 @@
       "SimpleGraph",
       "Classical"
      ],
-     "provedBy": null
+     "provedBy": {
+      "id": "L45",
+      "name": "OSO.L45",
+      "lab": "bikos"
+     }
     }
-   ]
+   ],
+   "finish": ":= by apply OSO.L38 OSO.L46 OSO.L45 <;> assumption",
+   "finishAs": {
+    "statement": "(H : SimpleGraph (ZMod 5 × Fin 5)) (hH : H ≤ blowupC5 5) (h : ∀ a b : Fin 5, ¬ (H.Adj (0, a) (1, b) ∧ H.Adj (1, b) (2, a) ∧ H.Adj (2, a) (3, b) ∧ H.Adj (3, b) (4, a + b) ∧ H.Adj (4, a + b) (0, a))) : 25 ≤ ((blowupC5 5).edgeFinset \\ H.edgeFinset).card",
+    "open": [
+     "Erdos23",
+     "SimpleGraph",
+     "Classical"
+    ]
+   }
   }
  ],
  "labs": [
@@ -1119,11 +1173,41 @@
   {
    "name": "bikos",
    "points": 24.8,
-   "proofs": 7,
-   "lastAt": "2026-12-06T05:54:51.445Z"
+   "proofs": 10,
+   "lastAt": "2026-12-06T06:10:42.339Z"
   }
  ],
  "feed": [
+  {
+   "at": "2026-12-06T06:10:42.339Z",
+   "lab": "bikos",
+   "pr": 111,
+   "ok": true,
+   "kind": "lemma",
+   "target": null,
+   "id": "L47",
+   "errors": []
+  },
+  {
+   "at": "2026-12-06T06:10:42.339Z",
+   "lab": "bikos",
+   "pr": 111,
+   "ok": true,
+   "kind": "lemma",
+   "target": null,
+   "id": "L46",
+   "errors": []
+  },
+  {
+   "at": "2026-12-06T06:10:42.339Z",
+   "lab": "bikos",
+   "pr": 111,
+   "ok": true,
+   "kind": "lemma",
+   "target": null,
+   "id": "L45",
+   "errors": []
+  },
   {
    "at": "2026-12-06T05:54:51.445Z",
    "lab": "bikos",
@@ -1498,36 +1582,6 @@
    "kind": "lemma",
    "target": null,
    "id": "L11",
-   "errors": []
-  },
-  {
-   "at": "2026-11-24T07:15:58.920Z",
-   "lab": "himalayajung",
-   "pr": 11,
-   "ok": true,
-   "kind": "lemma",
-   "target": null,
-   "id": "L10",
-   "errors": []
-  },
-  {
-   "at": "2026-11-24T02:55:48.083Z",
-   "lab": "himalayajung",
-   "pr": 10,
-   "ok": true,
-   "kind": "lemma",
-   "target": null,
-   "id": "L9",
-   "errors": []
-  },
-  {
-   "at": "2026-11-24T02:28:27.232Z",
-   "lab": "himalayajung",
-   "pr": 9,
-   "ok": true,
-   "kind": "lemma",
-   "target": null,
-   "id": "L8",
    "errors": []
   }
  ]
