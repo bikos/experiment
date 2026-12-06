@@ -1,0 +1,9 @@
+{
+  "kind": "lemma",
+  "statement": "(p k m : ℕ) (hp : p.Prime) (hk : 0 < k) (h : (p ^ k).Coprime m) : ∑ d ∈ (p ^ k * m).divisors.filter (fun d => d.Coprime (p ^ k * m / d)), d = (1 + p ^ k) * ∑ d ∈ m.divisors.filter (fun d => d.Coprime (m / d)), d",
+  "open": [
+    "Erdos1052"
+  ],
+  "proof": ":= by\n  rw [OSO.L30 _ _ h, OSO.L29 p k hp hk]",
+  "note": "Step Split of OSO.L37 for 1052.isUnitaryPerfect_146361946186458562560000"
+}

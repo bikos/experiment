@@ -1,0 +1,9 @@
+{
+  "kind": "lemma",
+  "statement": ": ∑ d ∈ ((1 : ℕ)).divisors.filter (fun d => d.Coprime ((1 : ℕ) / d)), d = 1",
+  "open": [
+    "Erdos1052"
+  ],
+  "proof": ":= by decide",
+  "note": "Step One of OSO.L37 for 1052.isUnitaryPerfect_146361946186458562560000"
+}
