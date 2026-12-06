@@ -1,0 +1,6 @@
+{
+  "kind": "target",
+  "target": "1052.isUnitaryPerfect_146361946186458562560000",
+  "proof": ":= OSO.L37 OSO.L39 OSO.L41 OSO.L40",
+  "note": "Finishes 1052.isUnitaryPerfect_146361946186458562560000 from OSO.L37 and steps OSO.L39, OSO.L41, OSO.L40"
+}

@@ -1,0 +1,11 @@
+{
+  "kind": "lemma",
+  "statement": ": (blowupC5 5).CliqueFree 3",
+  "open": [
+    "Erdos23",
+    "SimpleGraph",
+    "Classical"
+  ],
+  "proof": ":= by\n  intro s ⟨hs_cl, hs_card⟩\n  rw [Finset.card_eq_three] at hs_card\n  obtain ⟨a, b, c, hab, hac, hbc, rfl⟩ := hs_card\n  have h1 : a.1 + 1 = b.1 ∨ b.1 + 1 = a.1 := by\n    have hadj := hs_cl (by simp) (by simp) hab\n    rw [blowupC5, SimpleGraph.fromRel_adj] at hadj\n    exact hadj.2.elim id Or.symm\n  have h2 : a.1 + 1 = c.1 ∨ c.1 + 1 = a.1 := by\n    have hadj := hs_cl (by simp) (by simp) hac\n    rw [blowupC5, SimpleGraph.fromRel_adj] at hadj\n    exact hadj.2.elim id Or.symm\n  have h3 : b.1 + 1 = c.1 ∨ c.1 + 1 = b.1 := by\n    have hadj := hs_cl (by simp) (by simp) hbc\n    rw [blowupC5, SimpleGraph.fromRel_adj] at hadj\n    exact hadj.2.elim id Or.symm\n  revert h1 h2 h3\n  generalize a.1 = x\n  generalize b.1 = y\n  generalize c.1 = z\n  revert x y z\n  decide",
+  "note": "Step NoTriangle of OSO.L36 for 23.variants.n5_tight"
+}
