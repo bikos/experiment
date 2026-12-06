@@ -1,0 +1,11 @@
+{
+  "kind": "lemma",
+  "statement": "(H : SimpleGraph (ZMod 5 × Fin 5)) (hH : H ≤ blowupC5 5) (h : ∀ a b : Fin 5, ¬ (H.Adj (0, a) (1, b) ∧ H.Adj (1, b) (2, a) ∧ H.Adj (2, a) (3, b) ∧ H.Adj (3, b) (4, a + b) ∧ H.Adj (4, a + b) (0, a))) : 25 ≤ ((blowupC5 5).edgeFinset \\ H.edgeFinset).card",
+  "open": [
+    "Erdos23",
+    "SimpleGraph",
+    "Classical"
+  ],
+  "proof": ":= OSO.L38 OSO.L46 OSO.L45 H hH h",
+  "note": "Step Count of OSO.L36 via OSO.L38, OSO.L46 (Edges), and OSO.L45 (Disjoint)"
+}
