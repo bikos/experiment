@@ -1,6 +1,6 @@
 {
  "alpha": 0.2,
- "updatedAt": "2026-12-06T05:32:08.299Z",
+ "updatedAt": "2026-12-06T05:54:51.463Z",
  "activeLabs": 1,
  "targets": [
   {
@@ -61,7 +61,7 @@
    "bounty": 10,
    "plain": "The blow-up of C_5 shows that the bound n^2 in Erdős Problem 23 is tight: any bipartite subgraph must omit at least n^2 edges.",
    "statement": "(n : ℕ) (_hn : 0 < n) (H : SimpleGraph (ZMod 5 × Fin n)) (hH : H ≤ blowupC5 n) (hBip : H.IsBipartite) : n ^ 2 ≤ ((blowupC5 n).edgeFinset \\ H.edgeFinset).card",
-   "solvedBy": null
+   "solvedBy": "bikos"
   },
   {
    "id": "23.main",
@@ -101,7 +101,7 @@
    "bounty": 10,
    "plain": "",
    "statement": ": IsUnitaryPerfect 146361946186458562560000",
-   "solvedBy": null
+   "solvedBy": "bikos"
   },
   {
    "id": "1059.main",
@@ -275,7 +275,7 @@
    "uses": [],
    "at": "2026-11-27T03:00:02.969Z",
    "pr": 14,
-   "points": 4.6,
+   "points": 5.4,
    "statement": "(n : ℕ) : n ∉ properUnitaryDivisors n"
   },
   {
@@ -319,7 +319,7 @@
    "uses": [],
    "at": "2026-11-28T16:19:01.690Z",
    "pr": 18,
-   "points": 4.6,
+   "points": 5.4,
    "statement": "(n : ℕ) (hn : 0 < n) : n.divisors.filter (fun d => d.Coprime (n / d)) = insert n (properUnitaryDivisors n)"
   },
   {
@@ -454,7 +454,7 @@
    "uses": [],
    "at": "2026-11-30T21:28:41.199Z",
    "pr": 31,
-   "points": 11.4,
+   "points": 13,
    "statement": "(p k : ℕ) (hp : p.Prime) (hk : 0 < k) : ∑ d ∈ (p ^ k).divisors.filter (fun d => d.Coprime (p ^ k / d)), d = 1 + p ^ k"
   },
   {
@@ -465,7 +465,7 @@
    "uses": [],
    "at": "2026-11-30T21:41:35.670Z",
    "pr": 32,
-   "points": 11.4,
+   "points": 13,
    "statement": "(a b : ℕ) (h : a.Coprime b) : ∑ d ∈ (a * b).divisors.filter (fun d => d.Coprime (a * b / d)), d = (∑ d ∈ a.divisors.filter (fun d => d.Coprime (a / d)), d) * (∑ d ∈ b.divisors.filter (fun d => d.Coprime (b / d)), d)"
   },
   {
@@ -553,7 +553,7 @@
    ],
    "at": "2026-12-04T03:03:29.656Z",
    "pr": 85,
-   "points": 0,
+   "points": 0.4,
    "statement": "(One : ∑ d ∈ ((1 : ℕ)).divisors.filter (fun d => d.Coprime ((1 : ℕ) / d)), d = 1) (Split : ∀ (p k m : ℕ) (hp : p.Prime) (hk : 0 < k) (h : (p ^ k).Coprime m), ∑ d ∈ (p ^ k * m).divisors.filter (fun d => d.Coprime (p ^ k * m / d)), d = (1 + p ^ k) * ∑ d ∈ m.divisors.filter (fun d => d.Coprime (m / d)), d) (Sigma : ∑ d ∈ ((146361946186458562560000 : ℕ)).divisors.filter (fun d => d.Coprime ((146361946186458562560000 : ℕ) / d)), d = 2 * 146361946186458562560000) : type_of% @Erdos1052.isUnitaryPerfect_146361946186458562560000"
   },
   {
@@ -575,7 +575,7 @@
    "uses": [],
    "at": "2026-12-06T05:32:08.280Z",
    "pr": 107,
-   "points": 0,
+   "points": 2,
    "statement": ": ∑ d ∈ ((1 : ℕ)).divisors.filter (fun d => d.Coprime ((1 : ℕ) / d)), d = 1"
   },
   {
@@ -589,7 +589,7 @@
    ],
    "at": "2026-12-06T05:32:08.280Z",
    "pr": 107,
-   "points": 0,
+   "points": 0.4,
    "statement": ": ∑ d ∈ ((146361946186458562560000 : ℕ)).divisors.filter (fun d => d.Coprime ((146361946186458562560000 : ℕ) / d)), d = 2 * 146361946186458562560000"
   },
   {
@@ -603,8 +603,46 @@
    ],
    "at": "2026-12-06T05:32:08.280Z",
    "pr": 107,
-   "points": 0,
+   "points": 0.4,
    "statement": "(p k m : ℕ) (hp : p.Prime) (hk : 0 < k) (h : (p ^ k).Coprime m) : ∑ d ∈ (p ^ k * m).divisors.filter (fun d => d.Coprime (p ^ k * m / d)), d = (1 + p ^ k) * ∑ d ∈ m.divisors.filter (fun d => d.Coprime (m / d)), d"
+  },
+  {
+   "id": "L42",
+   "lab": "bikos",
+   "kind": "target",
+   "target": "1052.isUnitaryPerfect_146361946186458562560000",
+   "uses": [
+    "L37",
+    "L39",
+    "L40",
+    "L41"
+   ],
+   "at": "2026-12-06T05:54:51.445Z",
+   "pr": 109,
+   "points": 2,
+   "statement": ": type_of% @Erdos1052.isUnitaryPerfect_146361946186458562560000"
+  },
+  {
+   "id": "L43",
+   "lab": "bikos",
+   "kind": "target",
+   "target": "23.blowupC5_tight",
+   "uses": [],
+   "at": "2026-12-06T05:54:51.445Z",
+   "pr": 109,
+   "points": 10,
+   "statement": ": type_of% @Erdos23.blowupC5_tight"
+  },
+  {
+   "id": "L44",
+   "lab": "bikos",
+   "kind": "lemma",
+   "target": null,
+   "uses": [],
+   "at": "2026-12-06T05:54:51.445Z",
+   "pr": 109,
+   "points": 0,
+   "statement": ": (blowupC5 5).CliqueFree 3"
   }
  ],
  "steps": [
@@ -930,7 +968,11 @@
       "SimpleGraph",
       "Classical"
      ],
-     "provedBy": null
+     "provedBy": {
+      "id": "L44",
+      "name": "OSO.L44",
+      "lab": "bikos"
+     }
     },
     {
      "id": "OddCycle",
@@ -1025,8 +1067,7 @@
       "lab": "bikos"
      }
     }
-   ],
-   "finish": ":= OSO.L37 OSO.L39 OSO.L41 OSO.L40"
+   ]
   },
   {
    "target": "23.variants.n5_tight",
@@ -1071,18 +1112,48 @@
  "labs": [
   {
    "name": "himalayajung",
-   "points": 100,
+   "points": 105.2,
    "proofs": 37,
    "lastAt": "2026-12-04T20:20:53.834Z"
   },
   {
    "name": "bikos",
-   "points": 10,
-   "proofs": 4,
-   "lastAt": "2026-12-06T05:32:08.280Z"
+   "points": 24.8,
+   "proofs": 7,
+   "lastAt": "2026-12-06T05:54:51.445Z"
   }
  ],
  "feed": [
+  {
+   "at": "2026-12-06T05:54:51.445Z",
+   "lab": "bikos",
+   "pr": 109,
+   "ok": true,
+   "kind": "lemma",
+   "target": null,
+   "id": "L44",
+   "errors": []
+  },
+  {
+   "at": "2026-12-06T05:54:51.445Z",
+   "lab": "bikos",
+   "pr": 109,
+   "ok": true,
+   "kind": "target",
+   "target": "23.blowupC5_tight",
+   "id": "L43",
+   "errors": []
+  },
+  {
+   "at": "2026-12-06T05:54:51.445Z",
+   "lab": "bikos",
+   "pr": 109,
+   "ok": true,
+   "kind": "target",
+   "target": "1052.isUnitaryPerfect_146361946186458562560000",
+   "id": "L42",
+   "errors": []
+  },
   {
    "at": "2026-12-06T05:32:08.280Z",
    "lab": "bikos",
@@ -1457,36 +1528,6 @@
    "kind": "lemma",
    "target": null,
    "id": "L8",
-   "errors": []
-  },
-  {
-   "at": "2026-11-24T02:14:09.864Z",
-   "lab": "himalayajung",
-   "pr": 8,
-   "ok": true,
-   "kind": "lemma",
-   "target": null,
-   "id": "L7",
-   "errors": []
-  },
-  {
-   "at": "2026-11-24T02:12:41.857Z",
-   "lab": "himalayajung",
-   "pr": 7,
-   "ok": true,
-   "kind": "lemma",
-   "target": null,
-   "id": "L6",
-   "errors": []
-  },
-  {
-   "at": "2026-11-24T00:05:45.488Z",
-   "lab": "himalayajung",
-   "pr": 6,
-   "ok": true,
-   "kind": "lemma",
-   "target": null,
-   "id": "L5",
    "errors": []
   }
  ]

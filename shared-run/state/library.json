@@ -743,5 +743,58 @@
    "L29",
    "L30"
   ]
+ },
+ {
+  "id": "L42",
+  "name": "OSO.L42",
+  "lab": "bikos",
+  "pr": 109,
+  "at": "2026-12-06T05:54:51.445Z",
+  "prAt": "2026-12-06T05:51:58Z",
+  "kind": "target",
+  "target": "1052.isUnitaryPerfect_146361946186458562560000",
+  "statement": ": type_of% @Erdos1052.isUnitaryPerfect_146361946186458562560000",
+  "proof": ":= OSO.L37 OSO.L39 OSO.L41 OSO.L40",
+  "open": [],
+  "uses": [
+   "L37",
+   "L39",
+   "L40",
+   "L41"
+  ]
+ },
+ {
+  "id": "L43",
+  "name": "OSO.L43",
+  "lab": "bikos",
+  "pr": 109,
+  "at": "2026-12-06T05:54:51.445Z",
+  "prAt": "2026-12-06T05:51:58Z",
+  "kind": "target",
+  "target": "23.blowupC5_tight",
+  "statement": ": type_of% @Erdos23.blowupC5_tight",
+  "proof": ":= by\n  intro n hn H hH hBip\n  classical\n  let addMod : Fin n → Fin n → Fin n := fun a b => ⟨(a.val + b.val) % n, Nat.mod_lt _ hn⟩\n  have addMod_inj_left : ∀ b x y : Fin n, addMod x b = addMod y b → x = y := by\n    intro b x y h\n    have hv : (x.val + b.val) % n = (y.val + b.val) % n := congrArg Fin.val h\n    have hmod : ∀ u : Fin n, (u.val + b.val) % n = if u.val + b.val < n then u.val + b.val else u.val + b.val - n := by\n      intro u\n      split_ifs with hu\n      · exact Nat.mod_eq_of_lt hu\n      · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]\n    rw [hmod x, hmod y] at hv\n    split_ifs at hv <;> exact Fin.ext (by omega)\n  have addMod_inj_right : ∀ a x y : Fin n, addMod a x = addMod a y → x = y := by\n    intro a x y h\n    have hv : (a.val + x.val) % n = (a.val + y.val) % n := congrArg Fin.val h\n    have hmod : ∀ u : Fin n, (a.val + u.val) % n = if a.val + u.val < n then a.val + u.val else a.val + u.val - n := by\n      intro u\n      split_ifs with hu\n      · exact Nat.mod_eq_of_lt hu\n      · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]\n    rw [hmod x, hmod y] at hv\n    split_ifs at hv <;> exact Fin.ext (by omega)\n  let e0 : Fin n → Fin n → Sym2 (ZMod 5 × Fin n) := fun a b => s(((0 : ZMod 5), a), ((1 : ZMod 5), b))\n  let e1 : Fin n → Fin n → Sym2 (ZMod 5 × Fin n) := fun a b => s(((1 : ZMod 5), b), ((2 : ZMod 5), a))\n  let e2 : Fin n → Fin n → Sym2 (ZMod 5 × Fin n) := fun a b => s(((2 : ZMod 5), a), ((3 : ZMod 5), b))\n  let e3 : Fin n → Fin n → Sym2 (ZMod 5 × Fin n) := fun a b => s(((3 : ZMod 5), b), ((4 : ZMod 5), addMod a b))\n  let e4 : Fin n → Fin n → Sym2 (ZMod 5 × Fin n) := fun a b => s(((4 : ZMod 5), addMod a b), ((0 : ZMod 5), a))\n  have hadj : ∀ (i j : ZMod 5) (x y : Fin n), (i + 1 = j ∨ j + 1 = i) → i ≠ j → (blowupC5 n).Adj (i, x) (j, y) := by\n    intro i j x y hij hne\n    rw [blowupC5, SimpleGraph.fromRel_adj]\n    exact ⟨fun h => hne (congrArg Prod.fst h), Or.inl hij⟩\n  have h_miss : ∀ a b : Fin n, ∃ e,\n      (e = e0 a b ∨ e = e1 a b ∨ e = e2 a b ∨ e = e3 a b ∨ e = e4 a b) ∧\n      e ∈ (blowupC5 n).edgeSet ∧ e ∉ H.edgeSet := by\n    intro a b\n    obtain ⟨col⟩ := hBip\n    by_contra hnone\n    push_neg at hnone\n    have hc0 : (blowupC5 n).Adj ((0 : ZMod 5), a) ((1 : ZMod 5), b) := hadj 0 1 a b (by decide) (by decide)\n    have hc1 : (blowupC5 n).Adj ((1 : ZMod 5), b) ((2 : ZMod 5), a) := hadj 1 2 b a (by decide) (by decide)\n    have hc2 : (blowupC5 n).Adj ((2 : ZMod 5), a) ((3 : ZMod 5), b) := hadj 2 3 a b (by decide) (by decide)\n    have hc3 : (blowupC5 n).Adj ((3 : ZMod 5), b) ((4 : ZMod 5), addMod a b) := hadj 3 4 b (addMod a b) (by decide) (by decide)\n    have hc4 : (blowupC5 n).Adj ((4 : ZMod 5), addMod a b) ((0 : ZMod 5), a) := hadj 4 0 (addMod a b) a (by decide) (by decide)\n    have hH0 : H.Adj ((0 : ZMod 5), a) ((1 : ZMod 5), b) := hnone (e0 a b) (Or.inl rfl) hc0\n    have hH1 : H.Adj ((1 : ZMod 5), b) ((2 : ZMod 5), a) := hnone (e1 a b) (Or.inr (Or.inl rfl)) hc1\n    have hH2 : H.Adj ((2 : ZMod 5), a) ((3 : ZMod 5), b) := hnone (e2 a b) (Or.inr (Or.inr (Or.inl rfl))) hc2\n    have hH3 : H.Adj ((3 : ZMod 5), b) ((4 : ZMod 5), addMod a b) := hnone (e3 a b) (Or.inr (Or.inr (Or.inr (Or.inl rfl)))) hc3\n    have hH4 : H.Adj ((4 : ZMod 5), addMod a b) ((0 : ZMod 5), a) := hnone (e4 a b) (Or.inr (Or.inr (Or.inr (Or.inr rfl)))) hc4\n    have v0 := Fin.val_ne_of_ne (col.valid hH0)\n    have v1 := Fin.val_ne_of_ne (col.valid hH1)\n    have v2 := Fin.val_ne_of_ne (col.valid hH2)\n    have v3 := Fin.val_ne_of_ne (col.valid hH3)\n    have v4 := Fin.val_ne_of_ne (col.valid hH4)\n    have l0 := (col ((0 : ZMod 5), a)).isLt\n    have l1 := (col ((1 : ZMod 5), b)).isLt\n    have l2 := (col ((2 : ZMod 5), a)).isLt\n    have l3 := (col ((3 : ZMod 5), b)).isLt\n    have l4 := (col ((4 : ZMod 5), addMod a b)).isLt\n    omega\n  choose f hf_cyc hf_G hf_notH using fun p : Fin n × Fin n => h_miss p.1 p.2\n  have hf_inj : Function.Injective f := by\n    rintro ⟨a, b⟩ ⟨c, d⟩ heq\n    rcases hf_cyc (a, b) with h1 | h1 | h1 | h1 | h1 <;>\n    rcases hf_cyc (c, d) with h2 | h2 | h2 | h2 | h2 <;>\n    · rw [h1, h2] at heq\n      dsimp only [e0, e1, e2, e3, e4] at heq\n      rw [Sym2.eq_iff] at heq\n      rcases heq with ⟨hl, hr⟩ | ⟨hl, hr⟩\n      · have hfl := congrArg Prod.fst hl\n        have hfr := congrArg Prod.fst hr\n        dsimp only at hfl hfr\n        first\n        | exact absurd hfl (by decide)\n        | exact absurd hfr (by decide)\n        | (have ha : a = c := congrArg Prod.snd hl; have hb : b = d := congrArg Prod.snd hr; subst ha; subst hb; rfl)\n        | (have hb : b = d := congrArg Prod.snd hl; have ha : a = c := congrArg Prod.snd hr; subst ha; subst hb; rfl)\n        | (have hb : b = d := congrArg Prod.snd hl; have had : addMod a b = addMod c d := congrArg Prod.snd hr; subst hb; have ha := addMod_inj_left b a c had; subst ha; rfl)\n        | (have had : addMod a b = addMod c d := congrArg Prod.snd hl; have ha : a = c := congrArg Prod.snd hr; subst ha; have hb := addMod_inj_right a b d had; subst hb; rfl)\n      · have hfl := congrArg Prod.fst hl\n        have hfr := congrArg Prod.fst hr\n        dsimp only at hfl hfr\n        first\n        | exact absurd hfl (by decide)\n        | exact absurd hfr (by decide)\n  have hsub : (Finset.univ : Finset (Fin n × Fin n)).image f ⊆ (blowupC5 n).edgeFinset \\ H.edgeFinset := by\n    intro e he\n    rcases Finset.mem_image.mp he with ⟨p, _, rfl⟩\n    simpa only [Finset.mem_sdiff, SimpleGraph.mem_edgeFinset] using ⟨hf_G p, hf_notH p⟩\n  have hcard : ((Finset.univ : Finset (Fin n × Fin n)).image f).card = n ^ 2 := by\n    rw [Finset.card_image_of_injective _ hf_inj, Finset.card_univ, Fintype.card_prod, Fintype.card_fin, sq]\n  exact le_trans (le_of_eq hcard.symm) (Finset.card_le_card hsub)",
+  "open": [
+   "Erdos23"
+  ],
+  "uses": []
+ },
+ {
+  "id": "L44",
+  "name": "OSO.L44",
+  "lab": "bikos",
+  "pr": 109,
+  "at": "2026-12-06T05:54:51.445Z",
+  "prAt": "2026-12-06T05:51:58Z",
+  "kind": "lemma",
+  "target": null,
+  "statement": ": (blowupC5 5).CliqueFree 3",
+  "proof": ":= by\n  intro s ⟨hs_cl, hs_card⟩\n  rw [Finset.card_eq_three] at hs_card\n  obtain ⟨a, b, c, hab, hac, hbc, rfl⟩ := hs_card\n  have h1 : a.1 + 1 = b.1 ∨ b.1 + 1 = a.1 := by\n    have hadj := hs_cl (by simp) (by simp) hab\n    rw [blowupC5, SimpleGraph.fromRel_adj] at hadj\n    exact hadj.2.elim id Or.symm\n  have h2 : a.1 + 1 = c.1 ∨ c.1 + 1 = a.1 := by\n    have hadj := hs_cl (by simp) (by simp) hac\n    rw [blowupC5, SimpleGraph.fromRel_adj] at hadj\n    exact hadj.2.elim id Or.symm\n  have h3 : b.1 + 1 = c.1 ∨ c.1 + 1 = b.1 := by\n    have hadj := hs_cl (by simp) (by simp) hbc\n    rw [blowupC5, SimpleGraph.fromRel_adj] at hadj\n    exact hadj.2.elim id Or.symm\n  revert h1 h2 h3\n  generalize a.1 = x\n  generalize b.1 = y\n  generalize c.1 = z\n  revert x y z\n  decide",
+  "open": [
+   "Erdos23",
+   "SimpleGraph",
+   "Classical"
+  ],
+  "uses": []
  }
 ]
