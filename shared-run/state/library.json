@@ -689,5 +689,59 @@
     }
    ]
   }
+ },
+ {
+  "id": "L39",
+  "name": "OSO.L39",
+  "lab": "bikos",
+  "pr": 107,
+  "at": "2026-12-06T05:32:08.280Z",
+  "prAt": "2026-12-06T05:29:27Z",
+  "kind": "lemma",
+  "target": null,
+  "statement": ": ∑ d ∈ ((1 : ℕ)).divisors.filter (fun d => d.Coprime ((1 : ℕ) / d)), d = 1",
+  "proof": ":= by decide",
+  "open": [
+   "Erdos1052"
+  ],
+  "uses": []
+ },
+ {
+  "id": "L40",
+  "name": "OSO.L40",
+  "lab": "bikos",
+  "pr": 107,
+  "at": "2026-12-06T05:32:08.280Z",
+  "prAt": "2026-12-06T05:29:27Z",
+  "kind": "lemma",
+  "target": null,
+  "statement": ": ∑ d ∈ ((146361946186458562560000 : ℕ)).divisors.filter (fun d => d.Coprime ((146361946186458562560000 : ℕ) / d)), d = 2 * 146361946186458562560000",
+  "proof": ":= by\n  have hstep : ∀ (p k m : ℕ), p.Prime → 0 < k → ¬ p ∣ m →\n      ∑ d ∈ (p ^ k * m).divisors.filter (fun d => d.Coprime (p ^ k * m / d)), d =\n        (1 + p ^ k) * ∑ d ∈ m.divisors.filter (fun d => d.Coprime (m / d)), d := by\n    intro p k m hp hk hdvd\n    have hcop : (p ^ k).Coprime m := Nat.Coprime.pow_left k (hp.coprime_iff_not_dvd.mpr hdvd)\n    rw [OSO.L30 _ _ hcop, OSO.L29 p k hp hk]\n  have hone : ∑ d ∈ ((1 : ℕ)).divisors.filter (fun d => d.Coprime ((1 : ℕ) / d)), d = 1 := by decide\n  have hnum : (146361946186458562560000 : ℕ) =\n      2 ^ 18 * (3 ^ 1 * (5 ^ 4 * (7 ^ 1 * (11 ^ 1 * (13 ^ 1 * (19 ^ 1 * (37 ^ 1 * (79 ^ 1 * (109 ^ 1 * (157 ^ 1 * (313 ^ 1 * 1))))))))))) := by norm_num\n  rw [hnum]\n  rw [hstep 2 18 _ (by norm_num) (by norm_num) (by norm_num)]\n  rw [hstep 3 1 _ (by norm_num) (by norm_num) (by norm_num)]\n  rw [hstep 5 4 _ (by norm_num) (by norm_num) (by norm_num)]\n  rw [hstep 7 1 _ (by norm_num) (by norm_num) (by norm_num)]\n  rw [hstep 11 1 _ (by norm_num) (by norm_num) (by norm_num)]\n  rw [hstep 13 1 _ (by norm_num) (by norm_num) (by norm_num)]\n  rw [hstep 19 1 _ (by norm_num) (by norm_num) (by norm_num)]\n  rw [hstep 37 1 _ (by norm_num) (by norm_num) (by norm_num)]\n  rw [hstep 79 1 _ (by norm_num) (by norm_num) (by norm_num)]\n  rw [hstep 109 1 _ (by norm_num) (by norm_num) (by norm_num)]\n  rw [hstep 157 1 _ (by norm_num) (by norm_num) (by norm_num)]\n  rw [hstep 313 1 _ (by norm_num) (by norm_num) (by norm_num)]\n  rw [hone]\n  norm_num",
+  "open": [
+   "Erdos1052"
+  ],
+  "uses": [
+   "L29",
+   "L30"
+  ]
+ },
+ {
+  "id": "L41",
+  "name": "OSO.L41",
+  "lab": "bikos",
+  "pr": 107,
+  "at": "2026-12-06T05:32:08.280Z",
+  "prAt": "2026-12-06T05:29:27Z",
+  "kind": "lemma",
+  "target": null,
+  "statement": "(p k m : ℕ) (hp : p.Prime) (hk : 0 < k) (h : (p ^ k).Coprime m) : ∑ d ∈ (p ^ k * m).divisors.filter (fun d => d.Coprime (p ^ k * m / d)), d = (1 + p ^ k) * ∑ d ∈ m.divisors.filter (fun d => d.Coprime (m / d)), d",
+  "proof": ":= by\n  rw [OSO.L30 _ _ h, OSO.L29 p k hp hk]",
+  "open": [
+   "Erdos1052"
+  ],
+  "uses": [
+   "L29",
+   "L30"
+  ]
  }
 ]
