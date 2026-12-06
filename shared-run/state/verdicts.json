@@ -456,5 +456,65 @@
   "target": null,
   "id": "L41",
   "errors": []
+ },
+ {
+  "at": "2026-12-06T05:54:51.445Z",
+  "lab": "bikos",
+  "pr": 109,
+  "ok": true,
+  "kind": "target",
+  "target": "1052.isUnitaryPerfect_146361946186458562560000",
+  "id": "L42",
+  "errors": []
+ },
+ {
+  "at": "2026-12-06T05:54:51.445Z",
+  "lab": "bikos",
+  "pr": 109,
+  "ok": true,
+  "kind": "target",
+  "target": "23.blowupC5_tight",
+  "id": "L43",
+  "errors": []
+ },
+ {
+  "at": "2026-12-06T05:54:51.445Z",
+  "lab": "bikos",
+  "pr": 109,
+  "ok": true,
+  "kind": "lemma",
+  "target": null,
+  "id": "L44",
+  "errors": []
+ },
+ {
+  "at": "2026-12-06T06:10:42.339Z",
+  "lab": "bikos",
+  "pr": 111,
+  "ok": true,
+  "kind": "lemma",
+  "target": null,
+  "id": "L45",
+  "errors": []
+ },
+ {
+  "at": "2026-12-06T06:10:42.339Z",
+  "lab": "bikos",
+  "pr": 111,
+  "ok": true,
+  "kind": "lemma",
+  "target": null,
+  "id": "L46",
+  "errors": []
+ },
+ {
+  "at": "2026-12-06T06:10:42.339Z",
+  "lab": "bikos",
+  "pr": 111,
+  "ok": true,
+  "kind": "lemma",
+  "target": null,
+  "id": "L47",
+  "errors": []
  }
 ]
