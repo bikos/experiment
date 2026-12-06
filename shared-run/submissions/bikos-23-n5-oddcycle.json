@@ -1,0 +1,11 @@
+{
+  "kind": "lemma",
+  "statement": "(H : SimpleGraph (ZMod 5 × Fin 5)) (hBip : H.IsBipartite) (a b : Fin 5) : ¬ (H.Adj (0, a) (1, b) ∧ H.Adj (1, b) (2, a) ∧ H.Adj (2, a) (3, b) ∧ H.Adj (3, b) (4, a + b) ∧ H.Adj (4, a + b) (0, a))",
+  "open": [
+    "Erdos23",
+    "SimpleGraph",
+    "Classical"
+  ],
+  "proof": ":= by\n  obtain ⟨c⟩ := hBip\n  rintro ⟨h1, h2, h3, h4, h5⟩\n  have v1 := Fin.val_ne_of_ne (c.valid h1)\n  have v2 := Fin.val_ne_of_ne (c.valid h2)\n  have v3 := Fin.val_ne_of_ne (c.valid h3)\n  have v4 := Fin.val_ne_of_ne (c.valid h4)\n  have v5 := Fin.val_ne_of_ne (c.valid h5)\n  have l0 := (c ((0 : ZMod 5), a)).isLt\n  have l1 := (c ((1 : ZMod 5), b)).isLt\n  have l2 := (c ((2 : ZMod 5), a)).isLt\n  have l3 := (c ((3 : ZMod 5), b)).isLt\n  have l4 := (c ((4 : ZMod 5), a + b)).isLt\n  omega",
+  "note": "Step OddCycle of OSO.L36 for 23.variants.n5_tight"
+}

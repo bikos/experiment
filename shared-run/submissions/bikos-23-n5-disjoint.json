@@ -1,0 +1,11 @@
+{
+  "kind": "lemma",
+  "statement": "(a b c d : Fin 5) (e : Sym2 (ZMod 5 × Fin 5)) (h1 : e = s((0, a), (1, b)) ∨ e = s((1, b), (2, a)) ∨ e = s((2, a), (3, b)) ∨ e = s((3, b), (4, a + b)) ∨ e = s((4, a + b), (0, a))) (h2 : e = s((0, c), (1, d)) ∨ e = s((1, d), (2, c)) ∨ e = s((2, c), (3, d)) ∨ e = s((3, d), (4, c + d)) ∨ e = s((4, c + d), (0, c))) : a = c ∧ b = d",
+  "open": [
+    "Erdos23",
+    "SimpleGraph",
+    "Classical"
+  ],
+  "proof": ":= by\n  rcases h1 with rfl | rfl | rfl | rfl | rfl <;>\n  rcases h2 with h2 | h2 | h2 | h2 | h2 <;>\n  · rw [Sym2.eq_iff] at h2\n    rcases h2 with ⟨hl, hr⟩ | ⟨hl, hr⟩\n    · have hfl := congrArg Prod.fst hl\n      have hfr := congrArg Prod.fst hr\n      dsimp only at hfl hfr\n      first\n      | exact absurd hfl (by decide)\n      | exact absurd hfr (by decide)\n      | exact ⟨congrArg Prod.snd hl, congrArg Prod.snd hr⟩\n      | exact ⟨congrArg Prod.snd hr, congrArg Prod.snd hl⟩\n      | (have hb : b = d := congrArg Prod.snd hl\n         have had : a + b = c + d := congrArg Prod.snd hr\n         subst hb\n         exact ⟨add_right_cancel had, rfl⟩)\n      | (have had : a + b = c + d := congrArg Prod.snd hl\n         have ha : a = c := congrArg Prod.snd hr\n         subst ha\n         exact ⟨rfl, add_left_cancel had⟩)\n    · have hfl := congrArg Prod.fst hl\n      have hfr := congrArg Prod.fst hr\n      dsimp only at hfl hfr\n      first\n      | exact absurd hfl (by decide)\n      | exact absurd hfr (by decide)",
+  "note": "Step Disjoint of OSO.L38 for 23.variants.n5_tight"
+}

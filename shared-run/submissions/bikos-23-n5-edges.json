@@ -1,0 +1,11 @@
+{
+  "kind": "lemma",
+  "statement": "(a b : Fin 5) : (blowupC5 5).Adj (0, a) (1, b) ∧ (blowupC5 5).Adj (1, b) (2, a) ∧ (blowupC5 5).Adj (2, a) (3, b) ∧ (blowupC5 5).Adj (3, b) (4, a + b) ∧ (blowupC5 5).Adj (4, a + b) (0, a)",
+  "open": [
+    "Erdos23",
+    "SimpleGraph",
+    "Classical"
+  ],
+  "proof": ":= by\n  have hadj : ∀ (i j : ZMod 5) (x y : Fin 5), i + 1 = j → i ≠ j → (blowupC5 5).Adj (i, x) (j, y) := by\n    intro i j x y hij hne\n    rw [blowupC5, SimpleGraph.fromRel_adj]\n    exact ⟨fun h => hne (congrArg Prod.fst h), by dsimp only; exact Or.inl (Or.inl hij)⟩\n  exact ⟨hadj 0 1 a b (by decide) (by decide),\n         hadj 1 2 b a (by decide) (by decide),\n         hadj 2 3 a b (by decide) (by decide),\n         hadj 3 4 b (a + b) (by decide) (by decide),\n         hadj 4 0 (a + b) a (by decide) (by decide)⟩",
+  "note": "Step Edges of OSO.L38 for 23.variants.n5_tight"
+}
