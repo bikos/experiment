@@ -850,5 +850,45 @@
    "Classical"
   ],
   "uses": []
+ },
+ {
+  "id": "L48",
+  "name": "OSO.L48",
+  "lab": "bikos",
+  "pr": 112,
+  "at": "2026-12-06T06:24:37.832Z",
+  "prAt": "2026-12-06T06:22:05Z",
+  "kind": "lemma",
+  "target": null,
+  "statement": "(H : SimpleGraph (ZMod 5 × Fin 5)) (hH : H ≤ blowupC5 5) (h : ∀ a b : Fin 5, ¬ (H.Adj (0, a) (1, b) ∧ H.Adj (1, b) (2, a) ∧ H.Adj (2, a) (3, b) ∧ H.Adj (3, b) (4, a + b) ∧ H.Adj (4, a + b) (0, a))) : 25 ≤ ((blowupC5 5).edgeFinset \\ H.edgeFinset).card",
+  "proof": ":= OSO.L38 OSO.L46 OSO.L45 H hH h",
+  "open": [
+   "Erdos23",
+   "SimpleGraph",
+   "Classical"
+  ],
+  "uses": [
+   "L38",
+   "L45",
+   "L46"
+  ]
+ },
+ {
+  "id": "L49",
+  "name": "OSO.L49",
+  "lab": "bikos",
+  "pr": 112,
+  "at": "2026-12-06T06:24:37.832Z",
+  "prAt": "2026-12-06T06:22:05Z",
+  "kind": "lemma",
+  "target": null,
+  "statement": "(G : SimpleGraph (ZMod 5 × Fin 5)) (k : ℕ) (hG : G.CliqueFree 3) (h : ∀ H : SimpleGraph (ZMod 5 × Fin 5), H ≤ G → H.IsBipartite → k ≤ (G.edgeFinset \\ H.edgeFinset).card) : ∃ G' : SimpleGraph (Fin 25), G'.CliqueFree 3 ∧ ∀ H : SimpleGraph (Fin 25), H ≤ G' → H.IsBipartite → k ≤ (G'.edgeFinset \\ H.edgeFinset).card",
+  "proof": ":= by\n  let e : (ZMod 5 × Fin 5) ≃ Fin 25 := Fintype.equivOfCardEq (by decide)\n  let G' : SimpleGraph (Fin 25) := {\n    Adj := fun x y => G.Adj (e.symm x) (e.symm y)\n    symm := ⟨fun _ _ h => h.symm⟩\n    loopless := ⟨fun _ h => G.loopless.irrefl _ h⟩\n  }\n  refine ⟨G', ?_, ?_⟩\n  · intro s ⟨hs_cl, hs_card⟩\n    refine hG (s.map e.symm.toEmbedding) ⟨?_, by simpa [Finset.card_map] using hs_card⟩\n    intro x hx y hy hxy\n    simp only [Finset.coe_map, Equiv.coe_toEmbedding, Set.mem_image, Finset.mem_coe] at hx hy\n    rcases hx with ⟨x', hx', rfl⟩\n    rcases hy with ⟨y', hy', rfl⟩\n    exact hs_cl hx' hy' (fun h => hxy (congrArg e.symm h))\n  · intro H hHG' hBip\n    let H0 : SimpleGraph (ZMod 5 × Fin 5) := {\n      Adj := fun u v => H.Adj (e u) (e v)\n      symm := ⟨fun _ _ h => h.symm⟩\n      loopless := ⟨fun _ h => H.loopless.irrefl _ h⟩\n    }\n    have hH0G : H0 ≤ G := by\n      intro u v huv\n      have h1 : G'.Adj (e u) (e v) := hHG' huv\n      simpa [G'] using h1\n    have hBip0 : H0.IsBipartite := by\n      obtain ⟨col⟩ := hBip\n      exact ⟨SimpleGraph.Coloring.mk (fun u => col (e u)) (fun huv => col.valid huv)⟩\n    have hk := h H0 hH0G hBip0\n    have hinj : Function.Injective (Sym2.map e) := Sym2.map.injective e.injective\n    have hsub : (G.edgeFinset \\ H0.edgeFinset).image (Sym2.map e) ⊆ G'.edgeFinset \\ H.edgeFinset := by\n      intro f hf\n      rcases Finset.mem_image.mp hf with ⟨w, hw, rfl⟩\n      have hw' : w ∈ G.edgeSet ∧ w ∉ H0.edgeSet := by\n        simpa only [Finset.mem_sdiff, SimpleGraph.mem_edgeFinset] using hw\n      induction w using Sym2.ind with\n      | _ u v =>\n        have hGuv : G.Adj u v := hw'.1\n        have hH0uv : ¬ H0.Adj u v := hw'.2\n        have hres : Sym2.map e s(u, v) ∈ G'.edgeSet ∧ Sym2.map e s(u, v) ∉ H.edgeSet := by\n          refine ⟨?_, ?_⟩\n          · change G'.Adj (e u) (e v)\n            simpa [G'] using hGuv\n          · change ¬ H.Adj (e u) (e v)\n            exact hH0uv\n        simpa only [Finset.mem_sdiff, SimpleGraph.mem_edgeFinset] using hres\n    have hcard := Finset.card_image_of_injective (G.edgeFinset \\ H0.edgeFinset) hinj\n    exact le_trans hk (le_trans (le_of_eq hcard.symm) (Finset.card_le_card hsub))",
+  "open": [
+   "Erdos23",
+   "SimpleGraph",
+   "Classical"
+  ],
+  "uses": []
  }
 ]
