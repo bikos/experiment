@@ -1,6 +1,6 @@
 {
  "alpha": 0.2,
- "updatedAt": "2026-12-06T06:10:42.354Z",
+ "updatedAt": "2026-12-06T06:24:37.842Z",
  "activeLabs": 1,
  "targets": [
   {
@@ -676,6 +676,32 @@
    "pr": 111,
    "points": 0,
    "statement": "(H : SimpleGraph (ZMod 5 × Fin 5)) (hBip : H.IsBipartite) (a b : Fin 5) : ¬ (H.Adj (0, a) (1, b) ∧ H.Adj (1, b) (2, a) ∧ H.Adj (2, a) (3, b) ∧ H.Adj (3, b) (4, a + b) ∧ H.Adj (4, a + b) (0, a))"
+  },
+  {
+   "id": "L48",
+   "lab": "bikos",
+   "kind": "lemma",
+   "target": null,
+   "uses": [
+    "L38",
+    "L45",
+    "L46"
+   ],
+   "at": "2026-12-06T06:24:37.832Z",
+   "pr": 112,
+   "points": 0,
+   "statement": "(H : SimpleGraph (ZMod 5 × Fin 5)) (hH : H ≤ blowupC5 5) (h : ∀ a b : Fin 5, ¬ (H.Adj (0, a) (1, b) ∧ H.Adj (1, b) (2, a) ∧ H.Adj (2, a) (3, b) ∧ H.Adj (3, b) (4, a + b) ∧ H.Adj (4, a + b) (0, a))) : 25 ≤ ((blowupC5 5).edgeFinset \\ H.edgeFinset).card"
+  },
+  {
+   "id": "L49",
+   "lab": "bikos",
+   "kind": "lemma",
+   "target": null,
+   "uses": [],
+   "at": "2026-12-06T06:24:37.832Z",
+   "pr": 112,
+   "points": 0,
+   "statement": "(G : SimpleGraph (ZMod 5 × Fin 5)) (k : ℕ) (hG : G.CliqueFree 3) (h : ∀ H : SimpleGraph (ZMod 5 × Fin 5), H ≤ G → H.IsBipartite → k ≤ (G.edgeFinset \\ H.edgeFinset).card) : ∃ G' : SimpleGraph (Fin 25), G'.CliqueFree 3 ∧ ∀ H : SimpleGraph (Fin 25), H ≤ G' → H.IsBipartite → k ≤ (G'.edgeFinset \\ H.edgeFinset).card"
   }
  ],
  "steps": [
@@ -1033,7 +1059,11 @@
       "SimpleGraph",
       "Classical"
      ],
-     "provedBy": null
+     "provedBy": {
+      "id": "L48",
+      "name": "OSO.L48",
+      "lab": "bikos"
+     }
     },
     {
      "id": "Transfer",
@@ -1045,9 +1075,14 @@
       "SimpleGraph",
       "Classical"
      ],
-     "provedBy": null
+     "provedBy": {
+      "id": "L49",
+      "name": "OSO.L49",
+      "lab": "bikos"
+     }
     }
-   ]
+   ],
+   "finish": ":= OSO.L36 OSO.L44 OSO.L47 OSO.L48 OSO.L49"
   },
   {
    "target": "1052.isUnitaryPerfect_146361946186458562560000",
@@ -1151,16 +1186,7 @@
       "lab": "bikos"
      }
     }
-   ],
-   "finish": ":= by apply OSO.L38 OSO.L46 OSO.L45 <;> assumption",
-   "finishAs": {
-    "statement": "(H : SimpleGraph (ZMod 5 × Fin 5)) (hH : H ≤ blowupC5 5) (h : ∀ a b : Fin 5, ¬ (H.Adj (0, a) (1, b) ∧ H.Adj (1, b) (2, a) ∧ H.Adj (2, a) (3, b) ∧ H.Adj (3, b) (4, a + b) ∧ H.Adj (4, a + b) (0, a))) : 25 ≤ ((blowupC5 5).edgeFinset \\ H.edgeFinset).card",
-    "open": [
-     "Erdos23",
-     "SimpleGraph",
-     "Classical"
-    ]
-   }
+   ]
   }
  ],
  "labs": [
@@ -1173,11 +1199,31 @@
   {
    "name": "bikos",
    "points": 24.8,
-   "proofs": 10,
-   "lastAt": "2026-12-06T06:10:42.339Z"
+   "proofs": 12,
+   "lastAt": "2026-12-06T06:24:37.832Z"
   }
  ],
  "feed": [
+  {
+   "at": "2026-12-06T06:24:37.832Z",
+   "lab": "bikos",
+   "pr": 112,
+   "ok": true,
+   "kind": "lemma",
+   "target": null,
+   "id": "L49",
+   "errors": []
+  },
+  {
+   "at": "2026-12-06T06:24:37.832Z",
+   "lab": "bikos",
+   "pr": 112,
+   "ok": true,
+   "kind": "lemma",
+   "target": null,
+   "id": "L48",
+   "errors": []
+  },
   {
    "at": "2026-12-06T06:10:42.339Z",
    "lab": "bikos",
@@ -1562,26 +1608,6 @@
    "kind": "lemma",
    "target": null,
    "id": "L13",
-   "errors": []
-  },
-  {
-   "at": "2026-11-24T19:33:27.949Z",
-   "lab": "himalayajung",
-   "pr": 13,
-   "ok": true,
-   "kind": "lemma",
-   "target": null,
-   "id": "L12",
-   "errors": []
-  },
-  {
-   "at": "2026-11-24T07:22:38.562Z",
-   "lab": "himalayajung",
-   "pr": 12,
-   "ok": true,
-   "kind": "lemma",
-   "target": null,
-   "id": "L11",
    "errors": []
   }
  ]
